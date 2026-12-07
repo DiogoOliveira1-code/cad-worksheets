@@ -8,12 +8,6 @@
       "roomType": "entrance",
       "icon": "fa-door-open",
       "order": 1,
-      "layout": {
-        "x": 0,
-        "y": 0,
-        "w": 6,
-        "h": 4
-      },
       "sensors": {
         "entrada_ir": {
           "type": "ir_barrier",
@@ -22,10 +16,6 @@
           "unit": "",
           "simulated": false,
           "source": "node1",
-          "pos": {
-            "x": 0.5,
-            "y": 0.15
-          },
           "updatedAt": ""
         },
         "entrada_ldr": {
@@ -35,10 +25,6 @@
           "unit": "lx",
           "simulated": false,
           "source": "node1",
-          "pos": {
-            "x": 0.2,
-            "y": 0.7
-          },
           "updatedAt": ""
         },
         "entrada_sound": {
@@ -48,10 +34,6 @@
           "unit": "dB",
           "simulated": false,
           "source": "node1",
-          "pos": {
-            "x": 0.8,
-            "y": 0.7
-          },
           "updatedAt": ""
         }
       },
@@ -62,10 +44,6 @@
           "state": false,
           "simulated": false,
           "source": "node1",
-          "pos": {
-            "x": 0.5,
-            "y": 0.5
-          },
           "updatedAt": ""
         }
       }
@@ -75,12 +53,6 @@
       "roomType": "living",
       "icon": "fa-couch",
       "order": 2,
-      "layout": {
-        "x": 0,
-        "y": 4,
-        "w": 7,
-        "h": 6
-      },
       "sensors": {
         "sala_temp": {
           "type": "temperature",
@@ -89,10 +61,6 @@
           "unit": "°C",
           "simulated": true,
           "source": "sim",
-          "pos": {
-            "x": 0.15,
-            "y": 0.2
-          },
           "updatedAt": ""
         },
         "sala_power": {
@@ -102,10 +70,6 @@
           "unit": "W",
           "simulated": true,
           "source": "sim",
-          "pos": {
-            "x": 0.85,
-            "y": 0.2
-          },
           "updatedAt": ""
         },
         "sala_door": {
@@ -115,10 +79,6 @@
           "unit": "",
           "simulated": true,
           "source": "sim",
-          "pos": {
-            "x": 0.5,
-            "y": 0.95
-          },
           "updatedAt": ""
         }
       },
@@ -129,10 +89,6 @@
           "state": true,
           "simulated": true,
           "source": "sim",
-          "pos": {
-            "x": 0.5,
-            "y": 0.5
-          },
           "updatedAt": ""
         },
         "sala_estore": {
@@ -141,10 +97,6 @@
           "state": false,
           "simulated": true,
           "source": "sim",
-          "pos": {
-            "x": 0.5,
-            "y": 0.9
-          },
           "updatedAt": ""
         },
         "sala_tv": {
@@ -153,11 +105,6 @@
           "state": true,
           "simulated": true,
           "source": "sim",
-          "pos": {
-            "x": 0.5,
-            "y": 0.06
-          },
-          "videoUrl": "",
           "updatedAt": ""
         }
       }
@@ -167,12 +114,6 @@
       "roomType": "kitchen",
       "icon": "fa-kitchen-set",
       "order": 3,
-      "layout": {
-        "x": 7,
-        "y": 4,
-        "w": 5,
-        "h": 6
-      },
       "sensors": {
         "cozinha_temp": {
           "type": "temperature",
@@ -181,10 +122,6 @@
           "unit": "°C",
           "simulated": false,
           "source": "node2",
-          "pos": {
-            "x": 0.2,
-            "y": 0.2
-          },
           "updatedAt": ""
         },
         "cozinha_hum": {
@@ -194,10 +131,6 @@
           "unit": "%",
           "simulated": false,
           "source": "node2",
-          "pos": {
-            "x": 0.2,
-            "y": 0.4
-          },
           "updatedAt": ""
         },
         "cozinha_press": {
@@ -207,10 +140,6 @@
           "unit": "hPa",
           "simulated": false,
           "source": "node2",
-          "pos": {
-            "x": 0.2,
-            "y": 0.6
-          },
           "updatedAt": ""
         },
         "cozinha_gas": {
@@ -220,10 +149,6 @@
           "unit": "kΩ",
           "simulated": false,
           "source": "node2",
-          "pos": {
-            "x": 0.2,
-            "y": 0.8
-          },
           "updatedAt": ""
         },
         "cozinha_co2": {
@@ -233,10 +158,6 @@
           "unit": "ppm",
           "simulated": false,
           "source": "node2",
-          "pos": {
-            "x": 0.8,
-            "y": 0.2
-          },
           "updatedAt": ""
         },
         "cozinha_tvoc": {
@@ -246,10 +167,6 @@
           "unit": "ppb",
           "simulated": false,
           "source": "node2",
-          "pos": {
-            "x": 0.8,
-            "y": 0.4
-          },
           "updatedAt": ""
         }
       },
@@ -261,10 +178,6 @@
           "level": 40,
           "simulated": false,
           "source": "node2",
-          "pos": {
-            "x": 0.6,
-            "y": 0.6
-          },
           "updatedAt": ""
         },
         "cozinha_buzzer": {
@@ -273,10 +186,6 @@
           "state": false,
           "simulated": false,
           "source": "node2",
-          "pos": {
-            "x": 0.8,
-            "y": 0.85
-          },
           "updatedAt": ""
         }
       }
@@ -286,12 +195,6 @@
       "roomType": "garden",
       "icon": "fa-seedling",
       "order": 4,
-      "layout": {
-        "x": 0,
-        "y": 10,
-        "w": 12,
-        "h": 5
-      },
       "sensors": {
         "jardim_soil": {
           "type": "soil_moisture",
@@ -300,10 +203,6 @@
           "unit": "%",
           "simulated": true,
           "source": "sim",
-          "pos": {
-            "x": 0.3,
-            "y": 0.5
-          },
           "updatedAt": ""
         }
       },
@@ -314,10 +213,6 @@
           "state": false,
           "simulated": true,
           "source": "sim",
-          "pos": {
-            "x": 0.6,
-            "y": 0.5
-          },
           "updatedAt": ""
         }
       }

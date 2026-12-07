@@ -34,7 +34,7 @@ export const ACTUATOR_TYPES = {
   relay:      { label: "Relé",             icon: "fa-toggle-on" },
   fan:        { label: "Ventoinha",        icon: "fa-fan", hasLevel: true },
   buzzer:     { label: "Alarme sonoro",    icon: "fa-bell" },
-  tv:         { label: "Televisão",        icon: "fa-tv", hasVideo: true }, // hasVideo: aceita um link de vídeo
+  tv:         { label: "Televisão",        icon: "fa-tv" },
   hvac:       { label: "Ar condicionado",  icon: "fa-snowflake" },
   blinds:     { label: "Estores",          icon: "fa-bars-staggered", on: "Fechados", off: "Abertos" },
   irrigation: { label: "Rega",             icon: "fa-shower" },
@@ -70,8 +70,7 @@ export const EXTERNAL_FIELDS = {
 
 export const ZONE_ICONS = ["fa-couch", "fa-kitchen-set", "fa-bed", "fa-bath", "fa-car", "fa-seedling", "fa-briefcase", "fa-house"];
 
-// Tipos de divisão (editor do ecrã 3). Definem o ícone, o chão e a mobília da casa 3D.
-//   outdoor: divisão exterior (sem paredes, chão de relva)
+// Tipos de divisão (formulário "Nova divisão" do ecrã 3). Definem o ícone de cada divisão.
 export const ROOM_TYPES = {
   living:   { label: "Sala",                icon: "fa-couch" },
   kitchen:  { label: "Cozinha",             icon: "fa-kitchen-set" },
@@ -80,7 +79,7 @@ export const ROOM_TYPES = {
   entrance: { label: "Entrada / corredor",  icon: "fa-door-open" },
   office:   { label: "Escritório",          icon: "fa-briefcase" },
   garage:   { label: "Garagem",             icon: "fa-car" },
-  garden:   { label: "Jardim / exterior",   icon: "fa-seedling", outdoor: true }
+  garden:   { label: "Jardim / exterior",   icon: "fa-seedling" }
 };
 
 // De onde vêm os dados de cada dispositivo
