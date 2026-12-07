@@ -63,3 +63,9 @@ body {
   padding-top: 0.6rem;
   padding-bottom: 0.6rem;
 }
+
+#bg {
+  position: fixed;
+  inset: 0;        /* ocupa o ecrã todo */
+  z-index: -1;     /* fica atrás do conteúdo */
+}
