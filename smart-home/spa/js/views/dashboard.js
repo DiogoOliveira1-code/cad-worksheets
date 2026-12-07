@@ -11,7 +11,8 @@ import { formatValue, formatTime, toast, zonesSignature } from "../utils/format.
 let zones = {};
 let external = {};
 let panel = null;
-let zonesSig = ""; // assinatura da estrutura desenhada (que divisões e dispositivos existem)
+let zonesSig = "";
+const expanded = {}; // divisões com a lista aberta, ex.: { sala: true } // assinatura da estrutura desenhada (que divisões e dispositivos existem)
 
 /** Escrita comum aos controlos: a SPA só escreve na BD; o IoT ouve e atua. */
 async function setActuator(path, fields) {
@@ -79,6 +80,53 @@ function renderZones() {
       ? sorted.map(([id, z]) => zoneCard(id, z)).join("")
       : `<p class="text-muted">Ainda não existem divisões. Adicione no ecrã Dispositivos.</p>`
   );
+
+  // Os cartões foram recriados: volta a abrir, sem animação, os que estavam abertos
+  for (const zoneId in expanded) {
+    if (expanded[zoneId]) openZone(zoneId, false);
+  }
+}
+
+// ---- Abrir e fechar a lista de uma divisão (GSAP) ---------------------------
+const COVER_OPEN = 70;    // altura da imagem com a lista aberta (px)
+const COVER_CLOSED = 160; // altura da imagem com a lista fechada (px)
+
+function zoneParts(zoneId) {
+  const $card = $(`[data-zone-card="${zoneId}"]`);
+  return {
+    cover: $card.find(".zone-cover")[0],
+    details: $card.find(".zone-details")[0],
+    items: $card.find(".zone-details h6, .zone-details .device-row").toArray()
+  };
+}
+
+/** Abre a lista. animate = false põe logo no estado final (usado depois de recriar os cartões). */
+function openZone(zoneId, animate = true) {
+  const { cover, details, items } = zoneParts(zoneId);
+  if (!cover) return;
+  gsap.killTweensOf([cover, details, ...items]); // pára uma animação que ainda esteja a correr
+
+  if (!animate) {
+    gsap.set(cover, { height: COVER_OPEN });
+    gsap.set(details, { height: "auto" });
+    gsap.set(items, { opacity: 1, y: 0 });
+    return;
+  }
+
+  gsap.timeline()
+    .to(cover, { height: COVER_OPEN, duration: 0.35, ease: "power2.out" })
+    .to(details, { height: "auto", duration: 0.4, ease: "power2.out" }, "<")
+    .fromTo(items, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.25, stagger: 0.04 }, "-=0.2");
+}
+
+function closeZone(zoneId) {
+  const { cover, details, items } = zoneParts(zoneId);
+  if (!cover) return;
+  gsap.killTweensOf([cover, details, ...items]);
+
+  gsap.timeline()
+    .to(details, { height: 0, duration: 0.3, ease: "power2.in" })
+    .to(cover, { height: COVER_CLOSED, duration: 0.3, ease: "power2.out" }, "<");
 }
 /**
  * Atualiza só os valores dos cartões que já estão no ecrã, sem os recriar.
@@ -132,6 +180,14 @@ export function initDashboard() {
   // Ao sair do ecrã principal, fecha o painel lateral
   window.addEventListener("hashchange", () => {
     if (!location.hash.startsWith("#dashboard") && location.hash !== "") panel.close();
+  });
+
+  // Clicar na imagem da divisão: abre ou fecha a lista
+  $("#zones-container").on("click", ".js-toggle-zone", function () {
+    const zoneId = $(this).data("zone");
+    expanded[zoneId] = !expanded[zoneId];
+    if (expanded[zoneId]) openZone(zoneId);
+    else closeZone(zoneId);
   });
 
   // Botão "Detalhes" de cada cartão: abre o painel lateral da divisão

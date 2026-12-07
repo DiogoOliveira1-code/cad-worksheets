@@ -70,16 +70,17 @@ export const EXTERNAL_FIELDS = {
 
 export const ZONE_ICONS = ["fa-couch", "fa-kitchen-set", "fa-bed", "fa-bath", "fa-car", "fa-seedling", "fa-briefcase", "fa-house"];
 
-// Tipos de divisão (formulário "Nova divisão" do ecrã 3). Definem o ícone de cada divisão.
+// Tipos de divisão (formulário "Nova divisão" do ecrã 3). Definem o ícone e a imagem de cada divisão.
+//   image: ficheiro dentro de spa/assets/rooms/ (se não existir, o cartão mostra só o gradiente)
 export const ROOM_TYPES = {
-  living:   { label: "Sala",                icon: "fa-couch" },
-  kitchen:  { label: "Cozinha",             icon: "fa-kitchen-set" },
-  bedroom:  { label: "Quarto",              icon: "fa-bed" },
-  bathroom: { label: "Casa de banho",       icon: "fa-bath" },
-  entrance: { label: "Entrada / corredor",  icon: "fa-door-open" },
-  office:   { label: "Escritório",          icon: "fa-briefcase" },
-  garage:   { label: "Garagem",             icon: "fa-car" },
-  garden:   { label: "Jardim / exterior",   icon: "fa-seedling" }
+  living:   { label: "Sala",                icon: "fa-couch",       image: "assets/rooms/living.jpg" },
+  kitchen:  { label: "Cozinha",             icon: "fa-kitchen-set", image: "assets/rooms/kitchen.jpg" },
+  bedroom:  { label: "Quarto",              icon: "fa-bed",         image: "assets/rooms/bedroom.jpg" },
+  bathroom: { label: "Casa de banho",       icon: "fa-bath",        image: "assets/rooms/bathroom.jpg" },
+  entrance: { label: "Entrada / corredor",  icon: "fa-door-open",   image: "assets/rooms/entrance.jpg" },
+  office:   { label: "Escritório",          icon: "fa-briefcase",   image: "assets/rooms/office.jpg" },
+  garage:   { label: "Garagem",             icon: "fa-car",         image: "assets/rooms/garage.jpg" },
+  garden:   { label: "Jardim / exterior",   icon: "fa-seedling",    image: "assets/rooms/garden.jpg" }
 };
 
 // De onde vêm os dados de cada dispositivo
