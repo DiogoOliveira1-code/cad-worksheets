@@ -10,8 +10,11 @@ export function zoneCard(zoneId, zone) {
   return `
     <div class="col-md-6 col-xl-4">
       <div class="card zone-card h-100">
-        <div class="card-header">
-          <i class="fa-solid ${zone.icon ?? "fa-house"} me-2"></i>${escapeHtml(zone.name)}
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="fa-solid ${zone.icon ?? "fa-house"} me-2"></i>${escapeHtml(zone.name)}</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary js-open-room" data-zone="${zoneId}">
+            <i class="fa-solid fa-sliders me-1"></i>Detalhes
+          </button>
         </div>
         <div class="card-body">
           <h6 class="text-muted small text-uppercase">Sensores</h6>

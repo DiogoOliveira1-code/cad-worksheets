@@ -4,9 +4,9 @@
 // sem Firebase e sem hardware. Os dados perdem-se ao recarregar a página.
 //
 // Modelo de dados (igual ao da Firebase):
-//   zones/{id}: name, roomType, icon, order, layout {x, y, w, h} (metros, vista de cima)
-//     sensors/{id}:   type, name, value, unit, simulated, source, pos {x, y} (0–1 dentro da sala), updatedAt
-//     actuators/{id}: type, name, state, level?, simulated, source, pos {x, y}, updatedAt
+//   zones/{id}: name, roomType, icon, order
+//     sensors/{id}:   type, name, value, unit, simulated, source, updatedAt
+//     actuators/{id}: type, name, state, level?, simulated, source, updatedAt
 import { APP_CONFIG } from "../config/app-config.js";
 
 const now = () => new Date().toISOString();
@@ -20,54 +20,50 @@ let store = {
   zones: {
     entrada: {
       name: "Entrada", roomType: "entrance", icon: "fa-door-open", order: 1,
-      layout: { x: 0, y: 0, w: 6, h: 4 },
       sensors: {
-        entrada_ir:    { type: "ir_barrier", name: "Barreira IR",  value: false, unit: "",   simulated: false, source: "node1", pos: { x: 0.5, y: 0.15 } },
-        entrada_ldr:   { type: "luminosity", name: "Luminosidade", value: 320,   unit: "lx", simulated: false, source: "node1", pos: { x: 0.2, y: 0.7 } },
-        entrada_sound: { type: "sound",      name: "Nível sonoro", value: 42,    unit: "dB", simulated: false, source: "node1", pos: { x: 0.8, y: 0.7 } }
+        entrada_ir:    { type: "ir_barrier", name: "Barreira IR",  value: false, unit: "",   simulated: false, source: "node1" },
+        entrada_ldr:   { type: "luminosity", name: "Luminosidade", value: 320,   unit: "lx", simulated: false, source: "node1" },
+        entrada_sound: { type: "sound",      name: "Nível sonoro", value: 42,    unit: "dB", simulated: false, source: "node1" }
       },
       actuators: {
-        entrada_luz: { type: "relay", name: "Luz da entrada", state: false, simulated: false, source: "node1", pos: { x: 0.5, y: 0.5 } }
+        entrada_luz: { type: "relay", name: "Luz da entrada", state: false, simulated: false, source: "node1" }
       }
     },
     sala: {
       name: "Sala", roomType: "living", icon: "fa-couch", order: 2,
-      layout: { x: 0, y: 4, w: 7, h: 6 },
       sensors: {
-        sala_temp:  { type: "temperature", name: "Temperatura", value: 21.5, unit: "°C", simulated: true, source: "sim", pos: { x: 0.15, y: 0.2 } },
-        sala_power: { type: "power",       name: "Consumo",     value: 180,  unit: "W",  simulated: true, source: "sim", pos: { x: 0.85, y: 0.2 } },
-        sala_door:  { type: "contact",     name: "Janela",      value: false, unit: "",  simulated: true, source: "sim", pos: { x: 0.5, y: 0.95 } }
+        sala_temp:  { type: "temperature", name: "Temperatura", value: 21.5, unit: "°C", simulated: true, source: "sim" },
+        sala_power: { type: "power",       name: "Consumo",     value: 180,  unit: "W",  simulated: true, source: "sim" },
+        sala_door:  { type: "contact",     name: "Janela",      value: false, unit: "",  simulated: true, source: "sim" }
       },
       actuators: {
-        sala_luz:    { type: "light",  name: "Iluminação", state: true,  simulated: true, source: "sim", pos: { x: 0.5, y: 0.5 } },
-        sala_estore: { type: "blinds", name: "Estores",    state: false, simulated: true, source: "sim", pos: { x: 0.5, y: 0.9 } },
-        sala_tv:     { type: "tv",     name: "Televisão",  state: true,  simulated: true, source: "sim", pos: { x: 0.5, y: 0.06 }, videoUrl: "" }
+        sala_luz:    { type: "light",  name: "Iluminação", state: true,  simulated: true, source: "sim" },
+        sala_estore: { type: "blinds", name: "Estores",    state: false, simulated: true, source: "sim" },
+        sala_tv:     { type: "tv",     name: "Televisão",  state: true,  simulated: true, source: "sim" }
       }
     },
     cozinha: {
       name: "Cozinha", roomType: "kitchen", icon: "fa-kitchen-set", order: 3,
-      layout: { x: 7, y: 4, w: 5, h: 6 },
       sensors: {
-        cozinha_temp:  { type: "temperature",    name: "Temperatura",        value: 23.1, unit: "°C",  simulated: false, source: "node2", pos: { x: 0.2, y: 0.2 } },
-        cozinha_hum:   { type: "humidity",       name: "Humidade",           value: 52,   unit: "%",   simulated: false, source: "node2", pos: { x: 0.2, y: 0.4 } },
-        cozinha_press: { type: "pressure",       name: "Pressão",            value: 1015, unit: "hPa", simulated: false, source: "node2", pos: { x: 0.2, y: 0.6 } },
-        cozinha_gas:   { type: "gas_resistance", name: "Gás",                value: 85,   unit: "kΩ",  simulated: false, source: "node2", pos: { x: 0.2, y: 0.8 } },
-        cozinha_co2:   { type: "eco2",           name: "CO2",                value: 650,  unit: "ppm", simulated: false, source: "node2", pos: { x: 0.8, y: 0.2 } },
-        cozinha_tvoc:  { type: "tvoc",           name: "Compostos voláteis", value: 80,   unit: "ppb", simulated: false, source: "node2", pos: { x: 0.8, y: 0.4 } }
+        cozinha_temp:  { type: "temperature",    name: "Temperatura",        value: 23.1, unit: "°C",  simulated: false, source: "node2" },
+        cozinha_hum:   { type: "humidity",       name: "Humidade",           value: 52,   unit: "%",   simulated: false, source: "node2" },
+        cozinha_press: { type: "pressure",       name: "Pressão",            value: 1015, unit: "hPa", simulated: false, source: "node2" },
+        cozinha_gas:   { type: "gas_resistance", name: "Gás",                value: 85,   unit: "kΩ",  simulated: false, source: "node2" },
+        cozinha_co2:   { type: "eco2",           name: "CO2",                value: 650,  unit: "ppm", simulated: false, source: "node2" },
+        cozinha_tvoc:  { type: "tvoc",           name: "Compostos voláteis", value: 80,   unit: "ppb", simulated: false, source: "node2" }
       },
       actuators: {
-        cozinha_fan:    { type: "fan",    name: "Ventoinha", state: true,  level: 40, simulated: false, source: "node2", pos: { x: 0.6, y: 0.6 } },
-        cozinha_buzzer: { type: "buzzer", name: "Alarme",    state: false,            simulated: false, source: "node2", pos: { x: 0.8, y: 0.85 } }
+        cozinha_fan:    { type: "fan",    name: "Ventoinha", state: true,  level: 40, simulated: false, source: "node2" },
+        cozinha_buzzer: { type: "buzzer", name: "Alarme",    state: false,            simulated: false, source: "node2" }
       }
     },
     jardim: {
       name: "Jardim", roomType: "garden", icon: "fa-seedling", order: 4,
-      layout: { x: 0, y: 10, w: 12, h: 5 },
       sensors: {
-        jardim_soil: { type: "soil_moisture", name: "Humidade do solo", value: 38, unit: "%", simulated: true, source: "sim", pos: { x: 0.3, y: 0.5 } }
+        jardim_soil: { type: "soil_moisture", name: "Humidade do solo", value: 38, unit: "%", simulated: true, source: "sim" }
       },
       actuators: {
-        jardim_rega: { type: "irrigation", name: "Rega", state: false, simulated: true, source: "sim", pos: { x: 0.6, y: 0.5 } }
+        jardim_rega: { type: "irrigation", name: "Rega", state: false, simulated: true, source: "sim" }
       }
     }
   },
@@ -259,7 +255,7 @@ function tick() {
 
       const r = RANGES[s.type];
       if (!r) continue;
-      // Sensor acabado de criar no editor: começa a meio da gama
+      // Sensor acabado de criar no ecrã Dispositivos: começa a meio da gama
       if (typeof s.value !== "number") s.value = Math.round((r.min + r.max) / 2);
 
       let delta = (Math.random() - 0.5) * 2 * r.noise;
