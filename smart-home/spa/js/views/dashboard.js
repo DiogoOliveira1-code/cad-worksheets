@@ -4,12 +4,14 @@ import { listen, patch } from "../services/data.js";
 import { DB } from "../config/constants.js";
 import { infoCard } from "../components/info-card.js";
 import { zoneCard } from "../components/zone-card.js";
+import { sensorValue } from "../components/sensor-item.js";
+import { actuatorControls } from "../components/actuator-item.js";
 import { createRoomPanel } from "../components/room-panel.js";
-import { formatValue, formatTime, toast } from "../utils/format.js";
-
+import { formatValue, formatTime, toast, zonesSignature } from "../utils/format.js";
 let zones = {};
 let external = {};
 let panel = null;
+let zonesSig = ""; // assinatura da estrutura desenhada (que divisões e dispositivos existem)
 
 /** Escrita comum aos controlos: a SPA só escreve na BD; o IoT ouve e atua. */
 async function setActuator(path, fields) {
@@ -78,7 +80,25 @@ function renderZones() {
       : `<p class="text-muted">Ainda não existem divisões. Adicione no ecrã Dispositivos.</p>`
   );
 }
+/**
+ * Atualiza só os valores dos cartões que já estão no ecrã, sem os recriar.
+ * Usado quando a estrutura não mudou (só mudaram leituras ou estados).
+ */
+function refreshZones() {
+  for (const [zoneId, zone] of Object.entries(zones)) {
+    const $card = $(`[data-zone-card="${zoneId}"]`);
 
+    for (const [id, s] of Object.entries(zone.sensors ?? {})) {
+      const $row = $card.find(`[data-sensor-id="${id}"]`);
+      $row.find(".js-value").html(sensorValue(s));
+      $row.find(".js-time").text(formatTime(s.updatedAt));
+    }
+
+    for (const [id, a] of Object.entries(zone.actuators ?? {})) {
+      $card.find(`[data-actuator-id="${id}"] .js-controls`).html(actuatorControls(zoneId, id, a));
+    }
+  }
+}
 export function initDashboard() {
   panel = createRoomPanel({
     onToggle: (path, state) => setActuator(path, { state }),
@@ -89,7 +109,17 @@ export function initDashboard() {
 
   listen(DB.ZONES, (data) => {
     zones = data ?? {};
-    renderZones();
+
+    // Estrutura nova (divisão ou dispositivo criado/apagado) → redesenha tudo.
+    // Só valores novos → atualiza os textos e mantém os cartões.
+    const sig = zonesSignature(zones);
+    if (sig !== zonesSig) {
+      zonesSig = sig;
+      renderZones();
+    } else {
+      refreshZones();
+    }
+
     renderGeneralInfo();
     panel.update(zones);
   });

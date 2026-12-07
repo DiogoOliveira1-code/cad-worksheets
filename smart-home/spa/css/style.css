@@ -69,3 +69,6 @@ body {
   inset: 0;        /* ocupa o ecrã todo */
   z-index: -1;     /* fica atrás do conteúdo */
 }
+main h2 {
+  color: #fff;
+}
