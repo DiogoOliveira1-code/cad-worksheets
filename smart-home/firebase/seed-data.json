@@ -5,7 +5,7 @@
   "zones": {
     "entrada": {
       "name": "Entrada",
-      "roomType": "entrance",
+      "roomType": "hall",
       "icon": "fa-door-open",
       "order": 1,
       "sensors": {

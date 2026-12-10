@@ -19,7 +19,7 @@ let store = {
   home: { name: "Casa Inteligente" },
   zones: {
     entrada: {
-      name: "Entrada", roomType: "entrance", icon: "fa-door-open", order: 1,
+      name: "Entrada", roomType: "hall", icon: "fa-door-open", order: 1,
       sensors: {
         entrada_ir:    { type: "ir_barrier", name: "Barreira IR",  value: false, unit: "",   simulated: false, source: "node1" },
         entrada_ldr:   { type: "luminosity", name: "Luminosidade", value: 320,   unit: "lx", simulated: false, source: "node1" },

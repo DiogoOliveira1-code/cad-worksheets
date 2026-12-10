@@ -73,14 +73,21 @@ export const ZONE_ICONS = ["fa-couch", "fa-kitchen-set", "fa-bed", "fa-bath", "f
 // Tipos de divisão (formulário "Nova divisão" do ecrã 3). Definem o ícone e a imagem de cada divisão.
 //   image: ficheiro dentro de spa/assets/rooms/ (se não existir, o cartão mostra só o gradiente)
 export const ROOM_TYPES = {
-  living:   { label: "Sala",                icon: "fa-couch",       image: "assets/rooms/living.jpg" },
-  kitchen:  { label: "Cozinha",             icon: "fa-kitchen-set", image: "assets/rooms/kitchen.jpg" },
-  bedroom:  { label: "Quarto",              icon: "fa-bed",         image: "assets/rooms/bedroom.jpg" },
-  bathroom: { label: "Casa de banho",       icon: "fa-bath",        image: "assets/rooms/bathroom.jpg" },
-  entrance: { label: "Entrada / corredor",  icon: "fa-door-open",   image: "assets/rooms/entrance.jpg" },
-  office:   { label: "Escritório",          icon: "fa-briefcase",   image: "assets/rooms/office.jpg" },
-  garage:   { label: "Garagem",             icon: "fa-car",         image: "assets/rooms/garage.jpg" },
-  garden:   { label: "Jardim / exterior",   icon: "fa-seedling",    image: "assets/rooms/garden.jpg" }
+  living:   { label: "Sala",                icon: "fa-couch",          image: "assets/rooms/living.jpg" },
+  dining:   { label: "Sala de jantar",      icon: "fa-utensils",       image: "assets/rooms/dining.jpg" },
+  kitchen:  { label: "Cozinha",             icon: "fa-kitchen-set",    image: "assets/rooms/kitchen.jpg" },
+  bedroom:  { label: "Quarto",              icon: "fa-bed",            image: "assets/rooms/bedroom.jpg" },
+  kids:     { label: "Quarto de criança",   icon: "fa-child",          image: "assets/rooms/kids.jpg" },
+  bathroom: { label: "Casa de banho",       icon: "fa-bath",           image: "assets/rooms/bathroom.jpg" },
+  hall:     { label: "Entrada / hall",      icon: "fa-door-open",      image: "assets/rooms/hall.jpg" },
+  office:   { label: "Escritório",          icon: "fa-briefcase",      image: "assets/rooms/office.jpg" },
+  laundry:  { label: "Lavandaria",          icon: "fa-shirt",          image: "assets/rooms/laundry.jpg" },
+  storage:  { label: "Arrumos / despensa",  icon: "fa-box-archive",    image: "assets/rooms/storage.jpg" },
+  gym:      { label: "Ginásio",             icon: "fa-dumbbell",       image: "assets/rooms/gym.jpg" },
+  basement: { label: "Cave / sótão",        icon: "fa-stairs",         image: "assets/rooms/basement.jpg" },
+  garage:   { label: "Garagem",             icon: "fa-car",            image: "assets/rooms/garage.jpg" },
+  balcony:  { label: "Varanda / terraço",   icon: "fa-umbrella-beach", image: "assets/rooms/balcony.jpg" },
+  garden:   { label: "Jardim / exterior",   icon: "fa-seedling",       image: "assets/rooms/garden.jpg" }
 };
 
 // De onde vêm os dados de cada dispositivo
