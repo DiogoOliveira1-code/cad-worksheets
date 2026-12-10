@@ -1,11 +1,9 @@
 // Camada de acesso à Firebase. As views só falam com a BD através destas funções.
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
 import {
   getDatabase, ref, onValue, set, update, push, remove, query, limitToLast
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
-import { firebaseConfig } from "../config/firebase-config.js";
+import { app } from "./firebase-app.js";
 
-const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
 /** Ouve um caminho em tempo real (requisito g). Devolve a função para cancelar. */
