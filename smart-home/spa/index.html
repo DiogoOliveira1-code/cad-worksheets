@@ -24,7 +24,12 @@
           <li class="nav-item"><a class="nav-link" href="#dashboard" data-view="dashboard"><i class="fa-solid fa-gauge me-1"></i>Painel</a></li>
           <li class="nav-item"><a class="nav-link" href="#regras" data-view="regras"><i class="fa-solid fa-gears me-1"></i>Regras</a></li>
           <li class="nav-item"><a class="nav-link" href="#dispositivos" data-view="dispositivos"><i class="fa-solid fa-microchip me-1"></i>Dispositivos</a></li>
-          <li class="nav-item"><a class="nav-link" href="#Sair" data-view="sair"><i class="fa-solid fa-sign-out me-1"></i>Sair</a></li>
+          <li class="nav-item d-flex align-items-center gap-2">
+            <span id="user-email" class="text-light small"></span>
+            <button type="button" id="logout-btn" class="btn btn-sm btn-outline-light">
+              <i class="fa-solid fa-right-from-bracket me-1"></i>Sair
+            </button>
+          </li>
 
         </ul>
       </div>
@@ -125,23 +130,44 @@
     </section>
 
         <!-- Ecrã de login (views/login.js) -->
+     
+    <!-- Ecrã de login (views/login.js) -->
     <section id="view-login">
       <div class="row justify-content-center">
         <div class="col-md-6 col-lg-4">
           <div class="card">
-            <div class="card-header"><!-- título com ícone --></div>
+            <div class="card-header">
+              <i class="fa-solid fa-lock me-2"></i>Entrar
+            </div>
             <div class="card-body">
               <form id="login-form">
-                <!-- campo email -->
-                <!-- campo password -->
-                <!-- zona de erro -->
-                <!-- botão Entrar -->
+                <div class="mb-3">
+                  <label class="form-label" for="login-email">Email</label>
+                  <input class="form-control" id="login-email" type="email"
+                         placeholder="casa@exemplo.pt" autocomplete="email" required>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label" for="login-password">Password</label>
+                  <input class="form-control" id="login-password" type="password"
+                         autocomplete="current-password" required>
+                </div>
+
+                <!-- Mensagem de erro: escondida (d-none) até o login.js a mostrar -->
+                <div id="login-error" class="alert alert-danger d-none"></div>
+
+                <button type="submit" class="btn btn-primary w-100">
+                  <i class="fa-solid fa-right-to-bracket me-1"></i>Entrar
+                </button>
               </form>
             </div>
           </div>
         </div>
       </div>
     </section>
+
+
+   
   </main>
 
   <!-- Painel lateral da divisão (components/room-panel.js) -->
