@@ -4,19 +4,32 @@ import { initDashboard } from "./views/dashboard.js";
 import { initRules } from "./views/rules.js";
 import { initDevices } from "./views/devices.js";
 import { initLogin } from "./views/login.js";
-import{onAuthChange}from "./services/auth.js";  
+import { onAuthChange } from "./services/auth.js";
+
+let appStarted = false; // os 3 ecrãs só arrancam uma vez
 
 $(function () {
-  startRouter();
-  initDashboard();
-  initRules();
-  initDevices();
-  initLogin(); 
+  // Sempre, logo ao abrir: o formulário de login e o botão Sair têm de funcionar
+  initLogin();
 
+  // O Firebase avisa quando a sessão muda (e logo ao abrir, se já havia sessão)
+  onAuthChange((user) => {
+    if (user) {
+      $("body").addClass("logged-in");      //  o CSS mostra o site
+      $("#user-email").text(user.email);    // : email na navbar
 
-  onAuthChange((user) => console.log("Sessão:", user ? user.email : "nenhuma"));
-
-
+      if (!appStarted) {                    //  só na primeira entrada
+        startRouter();
+        initDashboard();
+        initRules();
+        initDevices();
+        appStarted = true;
+      }
+    } else {
+      $("body").removeClass("logged-in");   //  mostra o login
+      $("#user-email").text("");            //  limpa o email
+    }
+  });
 });
 
 VANTA.NET({

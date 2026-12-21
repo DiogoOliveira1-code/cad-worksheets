@@ -102,3 +102,17 @@ main h2.h5 {
   height: 0;
   overflow: hidden;
 }
+
+/* ---- Login (views/login.js + app.js) ---- */
+
+/* Sem sessão: esconde os ecrãs do site e os links da navbar */
+body:not(.logged-in) .app-view,
+body:not(.logged-in) #nav-menu,
+body:not(.logged-in) .navbar-toggler {
+  display: none !important;
+}
+
+/* Com sessão: esconde o ecrã de login */
+body.logged-in #view-login {
+  display: none;
+}
