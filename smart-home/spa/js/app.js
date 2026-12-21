@@ -3,12 +3,20 @@ import { startRouter } from "./router.js";
 import { initDashboard } from "./views/dashboard.js";
 import { initRules } from "./views/rules.js";
 import { initDevices } from "./views/devices.js";
+import { initLogin } from "./views/login.js";
+import{onAuthChange}from "./services/auth.js";  
 
 $(function () {
   startRouter();
   initDashboard();
   initRules();
   initDevices();
+  initLogin(); 
+
+
+  onAuthChange((user) => console.log("Sessão:", user ? user.email : "nenhuma"));
+
+
 });
 
 VANTA.NET({
