@@ -176,7 +176,7 @@ export function initRules() {
   listen(DB.RULES, (rules) => {
     const entries = Object.entries(rules ?? {});
     $("#rules-list").html(
-      entries.length ? entries.map(([id, r]) => ruleItem(id, r)).join("") : `<p class="text-muted">Sem regras.</p>`
+      entries.length ? entries.map(([id, r]) => ruleItem(id, r)).join("") : `<div class="list-group-item text-muted"><i class="fa-solid fa-circle-info fa-fw me-1"></i>Sem regras.</div>`
     );
   });
 
@@ -186,10 +186,10 @@ export function initRules() {
       list.length
         ? list.map((a) => `
             <div class="list-group-item list-group-item-${a.level ?? "warning"}">
-              <i class="fa-solid fa-bell me-1"></i>${escapeHtml(a.message)}
+              <i class="fa-solid fa-bell fa-fw me-1"></i>${escapeHtml(a.message)}
               <div class="small">${formatDateTime(a.createdAt)}</div>
             </div>`).join("")
-        : `<p class="text-muted">Sem alertas.</p>`
+        : `<div class="list-group-item text-muted"><i class="fa-solid fa-bell-slash fa-fw me-1"></i>Sem alertas.</div>`
     );
   });
 }

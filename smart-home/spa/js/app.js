@@ -15,10 +15,10 @@ $(function () {
   // O Firebase avisa quando a sessão muda (e logo ao abrir, se já havia sessão)
   onAuthChange((user) => {
     if (user) {
-      $("body").addClass("logged-in");      //  o CSS mostra o site
-      $("#user-email").text(user.email);    // : email na navbar
+      $("body").addClass("logged-in");      // o CSS mostra o site
+      $("#user-email").text(user.email);    // email na navbar
 
-      if (!appStarted) {                    //  só na primeira entrada
+      if (!appStarted) {                    // só na primeira entrada
         startRouter();
         initDashboard();
         initRules();
@@ -26,8 +26,14 @@ $(function () {
         appStarted = true;
       }
     } else {
-      $("body").removeClass("logged-in");   //  mostra o login
-      $("#user-email").text("");            //  limpa o email
+      // Se o site já tinha arrancado, alguém acabou de sair:
+      // recarrega a página para os ecrãs deixarem de ouvir a casa antiga
+      if (appStarted) {
+        location.reload();
+        return;
+      }
+      $("body").removeClass("logged-in");   // o CSS mostra o login
+      $("#user-email").text("");            // limpa o email
     }
   });
 });

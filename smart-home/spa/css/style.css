@@ -116,3 +116,9 @@ body:not(.logged-in) .navbar-toggler {
 body.logged-in #view-login {
   display: none;
 }
+
+
+/* Mensagem vazia alinhada com o texto do título (depois do ícone fa-fw + me-1) */
+.list-group-item.empty-indent {
+  padding-left: calc(1rem + 1.25em + 0.25rem);
+}
