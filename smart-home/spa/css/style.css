@@ -126,7 +126,7 @@ body.logged-in #view-login {
 /* ---- Tema claro (utils/theme.js) ----
    O fundo (body e Vanta) fica claro, por isso os títulos que estão fora dos cards passam a escuros */
 [data-bs-theme="light"] body {
-  background-color: #eef1f7; /* igual ao fundo claro do Vanta (utils/background.js) */
+  background-color: #aeaeae;/* igual ao fundo claro do Vanta (utils/background.js) */
 }
 
 [data-bs-theme="light"] main h2,
