@@ -136,6 +136,20 @@
         </div>
 
         <div class="col-lg-8">
+          <!-- Dispositivos reais (ESP32): publicam-se sozinhos em devices/ (services/house.js) -->
+          <div class="card mb-4">
+            <div class="card-header"><i class="fa-solid fa-microchip fa-fw me-1"></i>ESP32 ligados</div>
+            <div id="esp-list" class="list-group list-group-flush"></div>
+          </div>
+
+          <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <span><i class="fa-solid fa-inbox fa-fw me-1"></i>Por atribuir</span>
+              <span class="badge text-bg-primary" id="unassigned-count">0</span>
+            </div>
+            <div id="unassigned-list" class="list-group list-group-flush"></div>
+          </div>
+
           <h2 class="h5">Divisões existentes</h2>
           <div id="devices-list"></div>
         </div>

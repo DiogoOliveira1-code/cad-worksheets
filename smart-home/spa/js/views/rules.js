@@ -1,6 +1,7 @@
 // Ecrã 2 — Regras de automação + alertas.
 // Requisito e). A SPA só guarda as regras na BD; quem as executa é o iot-app (rules-engine.js).
 import { listen, listenLast, add, patch, removePath } from "../services/data.js";
+import { listenHouse } from "../services/house.js";
 import { DB, OPERATORS, EXTERNAL_FIELDS } from "../config/constants.js";
 import { ruleItem } from "../components/rule-item.js";
 import { escapeHtml, formatDateTime, parseInputValue, toast, zonesSignature } from "../utils/format.js";
@@ -12,7 +13,7 @@ function conditionSourceOptions() {
   let html = `<optgroup label="Sensores">`;
   for (const [zId, z] of Object.entries(zones)) {
     for (const [sId, s] of Object.entries(z.sensors ?? {})) {
-      html += `<option value="sensor|zones/${zId}/sensors/${sId}/value">${escapeHtml(z.name)} · ${escapeHtml(s.name)}</option>`;
+      html += `<option value="sensor|${s.path}/value">${escapeHtml(z.name)} · ${escapeHtml(s.name)}</option>`;
     }
   }
   html += `</optgroup><optgroup label="Exterior (APIs)">`;
@@ -27,7 +28,7 @@ function actionTargetOptions() {
   let html = `<optgroup label="Atuadores">`;
   for (const [zId, z] of Object.entries(zones)) {
     for (const [aId, a] of Object.entries(z.actuators ?? {})) {
-      html += `<option value="actuator|zones/${zId}/actuators/${aId}/state">${escapeHtml(z.name)} · ${escapeHtml(a.name)}</option>`;
+      html += `<option value="actuator|${a.path}/state">${escapeHtml(z.name)} · ${escapeHtml(a.name)}</option>`;
     }
   }
   return html + `</optgroup><option value="alert|">Gerar alerta</option>`;
@@ -164,8 +165,9 @@ export function initRules() {
 
   // As opções do formulário dependem dos dispositivos existentes
   let signature = "";
-  listen(DB.ZONES, (data) => {
-    zones = data ?? {};
+  // Inclui os sensores/atuadores dos ESP32 já atribuídos a uma divisão
+  listenHouse((merged) => {
+    zones = merged;
     const sig = zonesSignature(zones);
     if (sig !== signature) {
       signature = sig;

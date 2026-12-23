@@ -6,6 +6,9 @@ import { formatValue, formatTime, escapeHtml } from "../utils/format.js";
 export function sensorValue(sensor) {
   const type = SENSOR_TYPES[sensor.type] ?? { unit: "" };
 
+  // Sensor de um ESP32 que deixou de comunicar: o último valor já não é fiável
+  if (sensor.offline) return `<span class="badge text-bg-secondary" title="O dispositivo não comunica há mais de 30 s">offline</span>`;
+
   if (type.boolean) {
     const active = sensor.value === true;
     return `<span class="badge text-bg-${active ? "warning" : "secondary"}">${active ? type.on : type.off}</span>`;

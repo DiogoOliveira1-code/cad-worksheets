@@ -6,7 +6,7 @@ import { escapeHtml, formatValue, formatTime } from "../utils/format.js";
 import { sensorStatus, zoneStatus, STATUS_COLOR } from "../utils/status.js";
 
 const STATUS_TEXT = { ok: "Normal", warn: "Aviso", danger: "Perigo", unknown: "Sem dados" };
-const SOURCE_TEXT = { node1: "Nó 1", node2: "Nó 2", sim: "Simulado" };
+const SOURCE_TEXT = { esp32: "ESP32", node1: "Nó 1", node2: "Nó 2", sim: "Simulado" };
 
 /**
  * @param {object} handlers
@@ -51,7 +51,7 @@ export function createRoomPanel({ onToggle, onLevel, onClose }) {
 
   function actuatorRow(id, a) {
     const type = ACTUATOR_TYPES[a.type] ?? { icon: "fa-circle-question", label: a.type };
-    const path = `zones/${zoneId}/actuators/${id}`;
+    const path = a.path ?? `zones/${zoneId}/actuators/${id}`; // dispositivos ESP32 têm o seu próprio caminho
     const level = typeof a.level === "number" ? a.level : 100;
     return `
       <li class="list-group-item" data-actuator="${id}">

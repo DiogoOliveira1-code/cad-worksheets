@@ -1,6 +1,7 @@
 // Ecrã 1 — Visão geral da casa + cartões das divisões + painel lateral da divisão.
 // Requisitos: a) infos gerais, b) divisões, g) tempo real.
 import { listen, patch } from "../services/data.js";
+import { listenHouse } from "../services/house.js";
 import { DB } from "../config/constants.js";
 import { infoCard } from "../components/info-card.js";
 import { zoneCard } from "../components/zone-card.js";
@@ -155,8 +156,9 @@ export function initDashboard() {
 
   listen(DB.HOME, (home) => home?.name && $("#home-name").text(home.name));
 
-  listen(DB.ZONES, (data) => {
-    zones = data ?? {};
+  // Divisões + sensores/atuadores dos ESP32 atribuídos a cada divisão (services/house.js)
+  listenHouse((merged) => {
+    zones = merged;
 
     // Estrutura nova (divisão ou dispositivo criado/apagado) → redesenha tudo.
     // Só valores novos → atualiza os textos e mantém os cartões.

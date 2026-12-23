@@ -12,7 +12,7 @@ const { ref, db, now } = require("../firebase");
 const config = require("../config");
 
 let rules = {};
-let state = { zones: {}, external: {} };
+let state = { zones: {}, external: {}, devices: {} }; // devices/: sensores e atuadores dos ESP32
 const lastResult = new Map(); // ruleId -> boolean
 
 /** Lê um valor por caminho, ex.: "zones/sala/sensors/sala_temp/value" */
@@ -84,6 +84,7 @@ function start() {
   ref("rules").on("value", (s) => { rules = s.val() ?? {}; });
   ref("zones").on("value", (s) => { state.zones = s.val() ?? {}; });
   ref("external").on("value", (s) => { state.external = s.val() ?? {}; });
+  ref("devices").on("value", (s) => { state.devices = s.val() ?? {}; });
 
   setInterval(() => evaluateAll(), config.rulesEvaluationInterval);
   console.log("[rules] motor de regras ativo");

@@ -12,7 +12,7 @@ export function actuatorControls(zoneId, id, actuator) {
   return `
     <span class="badge text-bg-${on ? "success" : "secondary"}">${label}</span>
     <button class="btn btn-sm btn-outline-${on ? "danger" : "success"} js-toggle-actuator"
-            data-path="zones/${zoneId}/actuators/${id}"
+            data-path="${actuator.path ?? `zones/${zoneId}/actuators/${id}`}"
             data-state="${on}">
       <i class="fa-solid fa-power-off"></i>
     </button>`;

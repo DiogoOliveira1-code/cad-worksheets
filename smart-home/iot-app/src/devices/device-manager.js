@@ -75,7 +75,7 @@ async function publishReadings() {
   }
 
   if (Object.keys(updates).length) {
-    await db.ref().update(updates);
+    await ref().update(updates); // raiz da casa (houses/<uid>)
   }
 }
 

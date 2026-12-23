@@ -4,7 +4,8 @@ export const DB = {
   ZONES: "zones",
   RULES: "rules",
   ALERTS: "alerts",
-  EXTERNAL: "external"
+  EXTERNAL: "external",
+  DEVICES: "devices"   // dispositivos reais (ESP32): sensores e atuadores que eles publicam
 };
 
 // Catálogo de tipos de sensores (requisito c)
@@ -24,6 +25,7 @@ export const SENSOR_TYPES = {
   sound:          { label: "Nível sonoro",     unit: "dB",  icon: "fa-volume-high",      boolean: false },
   motion:        { label: "Movimento",        unit: "",    icon: "fa-person-walking",   boolean: true, on: "Detetado", off: "Sem movimento" },
   contact:       { label: "Porta/Janela",     unit: "",    icon: "fa-door-closed",      boolean: true, on: "Aberta",   off: "Fechada" },
+  gas:           { label: "Gás / fumo",       unit: "%",   icon: "fa-fire-flame-simple", boolean: false }, // MQ-9 (0–100 % da leitura analógica)
   ir_barrier:    { label: "Barreira IR",      unit: "",    icon: "fa-grip-lines-vertical", boolean: true, on: "Feixe cortado", off: "Livre" }
 };
 
@@ -39,6 +41,7 @@ export const ACTUATOR_TYPES = {
   blinds:     { label: "Estores",          icon: "fa-bars-staggered", on: "Fechados", off: "Abertos" },
   irrigation: { label: "Rega",             icon: "fa-shower" },
   lock:       { label: "Fechadura",        icon: "fa-lock", on: "Trancada", off: "Destrancada" },
+  alarm:      { label: "Alarme",           icon: "fa-shield-halved", on: "Armado", off: "Desarmado" },
   socket:     { label: "Tomada",           icon: "fa-plug" }
 };
 
@@ -94,5 +97,6 @@ export const ROOM_TYPES = {
 export const DEVICE_SOURCES = {
   node1: "Nó 1 (PIC + ESP32)",
   node2: "Nó 2 (ESP32 + BME680/CCS811)",
+  esp32: "ESP32 (real)",
   sim:   "Simulado"
 };

@@ -3,10 +3,14 @@ const path = require("path");
 
 module.exports = {
   // URL exato da Realtime Database (consola Firebase -> Realtime Database)
-  databaseURL: "https://PREENCHER-default-rtdb.europe-west1.firebasedatabase.app",
+  databaseURL: "https://projetodam-4d090-default-rtdb.europe-west1.firebasedatabase.app",
 
   // Chave da service account (Project settings -> Service accounts -> Generate private key)
   serviceAccountPath: path.join(__dirname, "..", "serviceAccountKey.json"),
+
+  // Casa onde esta app trabalha = User UID da conta da casa
+  // (consola Firebase -> Authentication -> Users -> coluna "User UID")
+  HOUSE_ID: "COLA_AQUI_O_USER_UID",
 
   // Intervalos (ms)
   sensorPublishInterval: 5000,        // envio periódico das leituras
