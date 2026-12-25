@@ -807,25 +807,20 @@ bool procurarEstado(const String &path, JsonVariantConst doc, const String &alvo
     return false;
 }
 
-// Chamado sempre que algo muda nos atuadores DESTE ESP32 (site, regras ou o próprio ESP32)
-void onStream(AsyncResult &r) {
-    resultadoFirebase(r);
-    if (!r.available()) return;
-
-    RealtimeDatabaseResult &s = r.to<RealtimeDatabaseResult>();
-    if (!s.isStream()) return;
-    String evento = s.event();
+// Trata UMA mudança nos atuadores. dados = {"path": "/led1", "data": {"state": true, ...}}
+void tratarMudanca(const String &evento, const String &dados) {
     if (evento != "put" && evento != "patch") return; // ignora keep-alive, etc.
 
     JsonDocument doc;
-    if (deserializeJson(doc, s.data())) return; // JSON inválido
+    if (deserializeJson(doc, dados)) return; // JSON inválido
 
-    String path = s.dataPath();
-    logln("📥 [STREAM] " + evento + " " + path + " -> " + s.data().substring(0, 120));
+    JsonVariantConst raiz = doc.as<JsonVariantConst>();
+    String path = raiz["path"] | "/";
+    logln("📥 [STREAM] " + evento + " " + dados.substring(0, 160));
     for (int i = 0; i < N_ATUADORES; i++) {
         bool estado;
         String alvo = String("/") + ATUADORES[i].id; // o stream está em .../devices/<id>/actuators
-        if (!procurarEstado(path, doc.as<JsonVariantConst>(), alvo, estado)) continue;
+        if (!procurarEstado(path, raiz["data"], alvo, estado)) continue;
 
         if (ATUADORES[i].dispositivo == DEV_BUZZER) {
             if (!estado) continue; // só reage a "ligar"
@@ -833,6 +828,32 @@ void onStream(AsyncResult &r) {
         }
         logln(String("📥 [STREAM] atuador ") + ATUADORES[i].id + " = " + (estado ? "true" : "false"));
         enviarComando(ATUADORES[i].dispositivo, estado ? ACT_LIGAR : ACT_DESLIGAR);
+    }
+}
+
+// Chamado sempre que algo muda nos atuadores DESTE ESP32 (site, regras, ecrã TFT ou o próprio ESP32).
+// Quando há várias mudanças seguidas (ex.: "Apagar todas"), chegam juntas no mesmo texto e a biblioteca
+// só interpreta a primeira. Por isso lê-se aqui o texto todo, que vem assim:
+//   event: put
+//   data: {"path":"/led1/state","data":false}
+//   event: put
+//   data: {"path":"/led2/state","data":false}
+void onStream(AsyncResult &r) {
+    resultadoFirebase(r);
+    if (!r.available()) return;
+    if (!r.to<RealtimeDatabaseResult>().isStream()) return;
+
+    const String texto = r.payload();
+    String evento;
+    int inicio = 0;
+    while (inicio < (int)texto.length()) {
+        int fim = texto.indexOf('\n', inicio);
+        if (fim < 0) fim = texto.length();
+        String linha = texto.substring(inicio, fim);
+        linha.trim();
+        if (linha.startsWith("event:"))     { evento = linha.substring(6); evento.trim(); }
+        else if (linha.startsWith("data:")) { tratarMudanca(evento, linha.substring(5)); }
+        inicio = fim + 1;
     }
 }
 

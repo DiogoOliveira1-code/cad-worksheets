@@ -31,6 +31,25 @@ async function setActuator(path, fields) {
   }
 }
 
+/**
+ * Desliga vários atuadores com UMA escrita por placa (ou divisão), em vez de uma por atuador:
+ * chega tudo junto ao ESP32 e, no ecrã, mudam todos ao mesmo tempo.
+ */
+async function turnOff(actuators) {
+  const updatedAt = new Date().toISOString();
+  const updates = {}; // "devices/esp32-.../actuators" -> { "led1/state": false, "led1/updatedAt": ... }
+  for (const { path } of actuators) {
+    const cut = path.lastIndexOf("/");
+    const parent = path.slice(0, cut), id = path.slice(cut + 1);
+    updates[parent] = { ...updates[parent], [`${id}/state`]: false, [`${id}/updatedAt`]: updatedAt };
+  }
+  try {
+    await Promise.all(Object.entries(updates).map(([parent, fields]) => patch(parent, fields)));
+  } catch (err) {
+    toast("Não foi possível apagar as luzes: " + err.message, "danger");
+  }
+}
+
 // ---- Topo: estado da casa ----------------------------------------------------------
 
 /** Só mexe na página se o conteúdo mudou (senão um botão podia ser trocado a meio de um clique). */
@@ -204,9 +223,7 @@ export function initDashboard() {
     setActuator($(this).attr("data-path"), { state: $(this).attr("data-state") === "true" });
   });
 
-  $("#summary").on("click", ".js-lights-off", () => {
-    for (const light of houseSummary(entities).lightsOn) setActuator(light.path, { state: false });
-  });
+  $("#summary").on("click", ".js-lights-off", () => turnOff(houseSummary(entities).lightsOn));
 
   // Divisões: abrir/fechar, interruptores e níveis
   $("#zones-container")
