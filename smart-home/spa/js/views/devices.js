@@ -3,7 +3,7 @@
 //   - adicionar e remover sensores e atuadores em cada divisão (enunciado, 3.º ecrã)
 //   - dispositivos reais (ESP32): estado online/offline, lista "Por atribuir",
 //     atribuir a uma divisão e tirar de uma divisão (campo "zone" em devices/...)
-import { write, patch, removePath } from "../services/data.js";
+import { write, patch, removePath } from "../services/firebase.js";
 import { listenHouse, unassignedEntities, isOnline } from "../services/house.js";
 import { DB, SENSOR_TYPES, ACTUATOR_TYPES, ROOM_TYPES, DEVICE_SOURCES } from "../config/constants.js";
 import { escapeHtml, slugify, toast, formatValue, formatDateTime, zonesSignature } from "../utils/format.js";

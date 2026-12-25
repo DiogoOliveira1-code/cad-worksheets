@@ -10,7 +10,7 @@
 //
 // Cada sensor/atuador ganha o campo "path": o caminho onde está guardado na BD.
 // É por esse caminho que os ecrãs escrevem (ON/OFF) e que as regras leem os valores.
-import { listen } from "./data.js";
+import { listen } from "./firebase.js";
 import { DB } from "../config/constants.js";
 
 // Um dispositivo é considerado offline se não enviar nada há mais de 30 s

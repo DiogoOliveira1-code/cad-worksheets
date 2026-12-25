@@ -1,131 +1,90 @@
 # Smart Home — Controlo e Monitorização Inteligente
 
-Projeto DAM 2026/2027. SPA + dispositivo IoT que comunicam **apenas** através da
-Firebase Realtime Database (a SPA nunca fala diretamente com o IoT).
+Projeto DAM 2026/2027. Todas as partes comunicam **apenas** através da Firebase Realtime
+Database: o site nunca fala diretamente com o ESP32.
 
 ```
- [Browser / SPA]  <--->  [Firebase RTDB]  <--->  [Raspberry Pi / iot-app]  <--->  sensores + atuadores
-                                ^
-                                |  (iot-app escreve /external)
-                        [APIs externas: Open-Meteo, Sunrise-Sunset]
+ [Site / SPA] <------->  [Firebase RTDB]  <------->  [ESP32 Unidade A]  sensores + atuadores reais
+                          ^           ^
+                          |           |
+        [iot-app no PC]---+           +---[ESP32 Unidade TFT]  ecrã + botões dos LEDs
+        regras, APIs externas,
+        sensores simulados
 ```
 
-## Estrutura de pastas
+## Pastas
+
+| Pasta | O que é |
+|---|---|
+| `spa/` | Site: painel, regras, dispositivos e login (Bootstrap, jQuery, módulos ES) |
+| `iot-app/` | Programa Node.js que corre no PC: motor de regras, APIs externas e valores dos sensores simulados |
+| `esp32-smart-home/` | Firmware da Unidade A (PlatformIO): sensores e atuadores reais |
+| `esp32-unidade-TFT/` | Firmware do ecrã TFT (PlatformIO): mostra os dados e comanda os LEDs 1 a 4 |
+| `firebase/` | Regras de acesso da base de dados |
+
+## Modelo de dados
+
+Cada conta só acede à sua casa: `houses/<uid>/`.
 
 ```
-smart-home/
-├── README.md
-├── .gitignore
-├── firebase/                         # (c) Configuração da Firebase
-│   ├── database.rules.json           # regras de acesso da RTDB
-│   └── seed-data.json                # estrutura inicial da BD (importar na consola)
-│
-├── spa/                              # (a) Aplicação cliente (SPA)
-│   ├── index.html                    # única página: navbar + 3 ecrãs
-│   ├── css/style.css
-│   └── js/
-│       ├── app.js                    # ponto de entrada: arranca router e ecrãs
-│       ├── router.js                 # navegação entre ecrãs (hash #dashboard, #regras, #dispositivos)
-│       ├── config/
-│       │   ├── firebase-config.js    # firebaseConfig do projeto (preencher)
-│       │   └── constants.js          # catálogo de tipos de sensores/atuadores, caminhos da BD
-│       ├── services/
-│       │   └── firebase.js           # init + helpers (listen, write, patch, add, remove)
-│       ├── views/                    # um ficheiro por ecrã
-│       │   ├── dashboard.js          # Ecrã 1: info geral + divisões em tempo real
-│       │   ├── rules.js              # Ecrã 2: regras de automação + alertas
-│       │   └── devices.js            # Ecrã 3: adicionar/remover sensores, atuadores e zonas
-│       ├── components/               # pedaços de HTML reutilizáveis
-│       │   ├── info-card.js
-│       │   ├── zone-card.js
-│       │   ├── sensor-item.js
-│       │   ├── actuator-item.js
-│       │   └── rule-item.js
-│       └── utils/
-│           └── format.js             # formatação de valores, datas, ids
-│
-└── iot-app/                          # (b) Aplicação do dispositivo IoT (Raspberry Pi)
-    ├── package.json
-    ├── serviceAccountKey.json        # NÃO vai para o git (gerar na consola Firebase)
-    └── src/
-        ├── main.js                   # ponto de entrada: liga tudo
-        ├── config.js                 # URL da BD, intervalos, localização, pinos
-        ├── firebase.js               # Admin SDK
-        ├── hardware/
-        │   └── gpio.js               # wrapper do onoff (com modo mock fora do Pi)
-        ├── devices/
-        │   ├── device-types.js       # gamas e comportamento por tipo
-        │   ├── sensor-factory.js     # cria sensores reais ou simulados
-        │   ├── actuator-factory.js   # cria atuadores reais ou simulados
-        │   └── device-manager.js     # sincroniza dispositivos com /zones e publica leituras
-        ├── services/                 # APIs externas (requisito f)
-        │   ├── weather-api.js        # Open-Meteo (meteorologia)
-        │   ├── air-quality-api.js    # Open-Meteo Air Quality
-        │   ├── sun-api.js            # sunrise-sunset.org
-        │   └── external-data.js      # agenda as chamadas e grava em /external
-        └── rules/
-            └── rules-engine.js       # avalia regras e executa ações (requisito e)
-```
-
-## Modelo de dados (Firebase RTDB)
-
-```
-/home        { name }
-/zones/{zoneId}
-    name, icon, order
-    sensors/{sensorId}     { type, name, value, unit, simulated, gpio?, updatedAt }
-    actuators/{actuatorId} { type, name, state, simulated, gpio?, updatedAt }
-/rules/{ruleId}
+home        { name }
+zones/{zoneId}
+    name, roomType, icon, order
+    sensors/{id}     { type, name, value, unit, simulated, source, updatedAt }   simulados
+    actuators/{id}   { type, name, state, level?, simulated, source, updatedAt } simulados
+devices/esp32-<MAC>/                                                             reais
+    name, type, online, lastSeen
+    sensors/{id}     { type, name, value, unit, updatedAt, zone }
+    actuators/{id}   { type, name, state, updatedAt, zone }
+rules/{id}
     name, enabled, logic: "AND"|"OR"
     conditions: [ { source: "sensor"|"external", path, operator, value } ]
     actions:    [ { type: "actuator", path, state } | { type: "alert", message, level } ]
-/alerts/{pushId}   { message, level, ruleId, createdAt }
-/external          { weather, airQuality, sun, updatedAt }
+alerts/{id}  { message, level, ruleId?, createdAt }
+external     { weather, airQuality, sun, updatedAt }
 ```
 
-`path` nas regras é relativo à raiz, ex.: `zones/sala/sensors/sala_temp` ou `external/weather/temperature`.
+O ESP32 não sabe nada de divisões: regista-se sozinho em `devices/` e é o site que atribui cada
+sensor ou atuador a uma divisão, no campo `zone`.
 
 ## Decisões principais
 
-- **O motor de regras corre no IoT**: assim a automação funciona mesmo sem nenhum browser aberto.
-- **As APIs externas são chamadas pelo IoT** e gravadas em `/external`: as regras podem usar a
-  temperatura exterior e a SPA só precisa de ler a BD.
-- **Sensores/atuadores reais e simulados** coexistem (campo `simulated`). O enunciado exige
-  pelo menos 1 sensor real e 1 atuador real (ex.: PIR de movimento + LED/relé de iluminação).
-- O IoT ouve `/zones`, por isso dispositivos e zonas adicionados no Ecrã 3 aparecem sem reiniciar.
+- **As regras correm na iot-app**: a automação funciona mesmo sem nenhum browser aberto.
+- **As APIs externas são chamadas pela iot-app** e gravadas em `external/`: as regras podem usar
+  a temperatura exterior e o site só precisa de ler a base de dados.
+- **Reais e simulados coexistem**: os reais vêm do ESP32, os simulados criam-se no site.
 
 ## Correr
 
-**Antes de tudo**
-1. Criar o projeto Firebase com Realtime Database (europe-west1).
-2. Importar `firebase/seed-data.json` na consola (Realtime Database → ⋮ → Import JSON).
-3. Copiar o `firebaseConfig` para `spa/js/config/firebase-config.js`.
-4. Gerar a chave da service account e guardá-la como `iot-app/serviceAccountKey.json`.
-5. Pôr o `databaseURL` em `iot-app/src/config.js`.
+**Firebase**: Realtime Database (europe-west1), Authentication com email/password, e as regras de
+`firebase/database.rules.json`. As contas criam-se na consola.
 
-**IoT**:
+**Site**: servir a pasta `spa/` com um servidor HTTP (ex.: UniServer). Os módulos ES não funcionam
+abertos com `file://`.
+
+**iot-app** (Node.js 18 ou superior):
+1. Guardar a chave da service account em `iot-app/serviceAccountKey.json` (não vai para o Git).
+2. Pôr em `iot-app/src/config.js` o `HOUSE_ID` (User UID da conta da casa).
+3. Arrancar, e deixar a janela aberta:
 ```
 cd iot-app
 npm install
-npm start        # no Raspberry Pi (GPIO real)
-npm run mock     # no PC, GPIO simulado
+npm start
 ```
 
-Hardware real previsto no seed: sensor PIR no GPIO27 (`sala_pir`) e LED/relé no GPIO17 (`sala_luz`).
-
-**SPA**: servir a pasta `spa/` com um servidor HTTP local (ex.: extensão Live Server do VS Code
-ou `npx http-server spa`), tal como nas fichas. Os módulos ES não funcionam abertos com `file://`.
+**ESP32**: em cada pasta, copiar `include/secrets.example.h` para `include/secrets.h`, preencher
+(Wi-Fi de 2,4 GHz) e fazer Upload no PlatformIO. Na Unidade TFT, o `DEVICE_A_ID` no topo do
+`main.cpp` tem de ser o id da Unidade A.
 
 ## Mapa requisitos → ficheiros
 
 | Req. | Onde |
 |---|---|
-| a) 2+ infos gerais | `views/dashboard.js` (temp. média, consumo, segurança, meteo) |
-| b) 2+ divisões c/ 2+ elementos | `firebase/seed-data.json`, `components/zone-card.js` |
-| c) 2+ tipos de sensores | `config/constants.js`, `devices/sensor-factory.js` |
-| d) 2+ tipos de atuadores | `config/constants.js`, `devices/actuator-factory.js` |
-| e) regras | `views/rules.js`, `rules/rules-engine.js` |
-| f) 2+ APIs externas | `services/*-api.js` |
-| g) tempo real | listeners `onValue` em todas as views |
-| h) Firebase | `services/firebase.js`, `iot-app/src/firebase.js` |
-| Época Normal: novas zonas | `views/devices.js` (formulário "Nova zona") |
+| a) infos gerais | `spa/js/views/dashboard.js` |
+| b) divisões | `spa/js/views/devices.js`, `spa/js/components/zone-card.js` |
+| c) sensores | `spa/js/config/constants.js`, `esp32-smart-home/`, `iot-app/src/devices/` |
+| d) atuadores | `spa/js/config/constants.js`, `esp32-smart-home/` |
+| e) regras | `spa/js/views/rules.js`, `iot-app/src/rules/rules-engine.js` |
+| f) APIs externas | `iot-app/src/services/` |
+| g) tempo real | `spa/js/services/firebase.js` (`onValue`), stream no ESP32 |
+| h) Firebase | `spa/js/services/`, `iot-app/src/firebase.js`, firmware dos ESP32 |

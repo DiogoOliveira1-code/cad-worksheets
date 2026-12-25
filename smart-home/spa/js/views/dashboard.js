@@ -1,6 +1,6 @@
 // Ecrã 1 — Visão geral da casa + cartões das divisões + painel lateral da divisão.
 // Requisitos: a) infos gerais, b) divisões, g) tempo real.
-import { listen, patch } from "../services/data.js";
+import { listen, patch } from "../services/firebase.js";
 import { listenHouse } from "../services/house.js";
 import { DB } from "../config/constants.js";
 import { infoCard } from "../components/info-card.js";
@@ -34,6 +34,7 @@ function computeSummary() {
 
   for (const zone of Object.values(zones)) {
     for (const s of Object.values(zone.sensors ?? {})) {
+      if (s.offline) continue; // ESP32 desligado: o último valor já não conta
       if (s.type === "temperature" && typeof s.value === "number") temps.push(s.value);
       if (s.type === "humidity" && typeof s.value === "number") hums.push(s.value);
       if (s.type === "power" && typeof s.value === "number") power += s.value;

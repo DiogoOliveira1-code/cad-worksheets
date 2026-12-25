@@ -1,4 +1,4 @@
-// Motor de regras (requisito e). Corre no IoT para a automação funcionar
+// Motor de regras (requisito e). Corre na iot-app para a automação funcionar
 // mesmo sem nenhuma SPA aberta.
 //
 // Regra (em /rules/{id}):

@@ -1,6 +1,6 @@
 // Ecrã 2 — Regras de automação + alertas.
 // Requisito e). A SPA só guarda as regras na BD; quem as executa é o iot-app (rules-engine.js).
-import { listen, listenLast, add, patch, removePath } from "../services/data.js";
+import { listen, listenLast, add, patch, removePath } from "../services/firebase.js";
 import { listenHouse } from "../services/house.js";
 import { DB, OPERATORS, EXTERNAL_FIELDS } from "../config/constants.js";
 import { ruleItem } from "../components/rule-item.js";
