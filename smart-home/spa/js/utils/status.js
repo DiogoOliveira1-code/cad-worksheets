@@ -1,8 +1,6 @@
-// Calcula o estado visual de sensores e divisões: "ok" | "warn" | "danger" | "unknown".
+// Calcula o estado visual de um sensor: "ok" | "warn" | "danger" | "unknown".
 // Os limites estão em config/constants.js (THRESHOLDS).
 import { THRESHOLDS } from "../config/constants.js";
-
-const RANK = { unknown: 0, ok: 1, warn: 2, danger: 3 };
 
 export function sensorStatus(sensor) {
   const t = THRESHOLDS[sensor?.type];
@@ -25,16 +23,3 @@ export function sensorStatus(sensor) {
   }
   return "ok";
 }
-
-/** Estado de uma divisão = o pior estado entre os seus sensores. */
-export function zoneStatus(zone) {
-  let worst = "ok";
-  for (const s of Object.values(zone?.sensors ?? {})) {
-    const st = sensorStatus(s);
-    if (RANK[st] > RANK[worst]) worst = st;
-  }
-  return worst;
-}
-
-/** Classe de cor Bootstrap correspondente a cada estado. */
-export const STATUS_COLOR = { ok: "success", warn: "warning", danger: "danger", unknown: "secondary" };

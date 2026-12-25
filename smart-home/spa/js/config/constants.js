@@ -61,17 +61,22 @@ export const THRESHOLDS = {
 };
 
 // Operadores disponíveis nas regras
-export const OPERATORS = ["==", "!=", ">", ">=", "<", "<="];
+export const OPERATORS = {
+  ">":  "é maior que",
+  ">=": "é pelo menos",
+  "<":  "é menor que",
+  "<=": "é no máximo",
+  "==": "é igual a",
+  "!=": "é diferente de"
+};
 
 // Valores externos que podem ser usados como condição nas regras
 export const EXTERNAL_FIELDS = {
-  "external/weather/temperature": "Temperatura exterior (°C)",
-  "external/weather/humidity":    "Humidade exterior (%)",
-  "external/airQuality/europeanAqi": "Índice de qualidade do ar (EAQI)",
-  "external/sun/isDay":           "É dia (true/false)"
+  "external/weather/temperature":    { label: "Temperatura exterior", unit: "°C" },
+  "external/weather/humidity":       { label: "Humidade exterior", unit: "%" },
+  "external/airQuality/europeanAqi": { label: "Índice de qualidade do ar", unit: "" },
+  "external/sun/isDay":              { label: "Dia ou noite", unit: "", boolean: true, on: "É de dia", off: "É de noite" }
 };
-
-export const ZONE_ICONS = ["fa-couch", "fa-kitchen-set", "fa-bed", "fa-bath", "fa-car", "fa-seedling", "fa-briefcase", "fa-house"];
 
 // Tipos de divisão (formulário "Nova divisão" do ecrã 3). Definem o ícone e a imagem de cada divisão.
 //   image: ficheiro dentro de spa/assets/rooms/ (se não existir, o cartão mostra só o gradiente)
@@ -89,12 +94,6 @@ export const ROOM_TYPES = {
   gym:      { label: "Ginásio",             icon: "fa-dumbbell",       image: "assets/rooms/gym.jpg" },
   basement: { label: "Cave / sótão",        icon: "fa-stairs",         image: "assets/rooms/basement.jpg" },
   garage:   { label: "Garagem",             icon: "fa-car",            image: "assets/rooms/garage.jpg" },
-  balcony:  { label: "Varanda / terraço",   icon: "fa-umbrella-beach", image: "assets/rooms/balcony.jpg" },
-  garden:   { label: "Jardim / exterior",   icon: "fa-seedling",       image: "assets/rooms/garden.jpg" }
-};
-
-// De onde vêm os dados de cada dispositivo
-export const DEVICE_SOURCES = {
-  esp32: "ESP32 (real)",
-  sim:   "Simulado"
+  balcony:  { label: "Varanda / terraço",   icon: "fa-umbrella-beach", image: "assets/rooms/balcony.jpg", outdoor: true },
+  garden:   { label: "Jardim / exterior",   icon: "fa-seedling",       image: "assets/rooms/garden.jpg", outdoor: true }
 };

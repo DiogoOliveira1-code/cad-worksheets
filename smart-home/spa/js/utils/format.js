@@ -1,26 +1,38 @@
 // Funções pequenas de formatação usadas por vários componentes.
 
+/** Número com vírgula e uma casa decimal, com unidade: 20.13 -> "20,1 °C". */
 export function formatValue(value, unit = "") {
   if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "number") {
-    const rounded = Number.isInteger(value) ? value : value.toFixed(1);
-    return unit ? `${rounded} ${unit}` : `${rounded}`;
-  }
-  return unit ? `${value} ${unit}` : `${value}`;
+  const text = typeof value === "number" ? value.toLocaleString("pt-PT", { maximumFractionDigits: 1 }) : `${value}`;
+  return unit ? `${text} ${unit}` : text;
 }
 
+/** Hora sem segundos: "17:16". */
 export function formatTime(iso) {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (isNaN(d)) return "—";
-  return d.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const d = new Date(iso ?? NaN);
+  return isNaN(d) ? "—" : d.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
 }
 
-export function formatDateTime(iso) {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (isNaN(d)) return "—";
-  return d.toLocaleString("pt-PT");
+/** Há quanto tempo: "agora", "há 4 min", "há 2 h", "há 3 dias" ou a data. */
+export function timeAgo(iso) {
+  const d = new Date(iso ?? NaN);
+  if (isNaN(d)) return "";
+  const minutes = Math.floor((Date.now() - d) / 60000);
+  if (minutes < 1) return "agora";
+  if (minutes < 60) return `há ${minutes} min`;
+  if (minutes < 24 * 60) return `há ${Math.floor(minutes / 60)} h`;
+  if (minutes < 7 * 24 * 60) return `há ${plural(Math.floor(minutes / 1440), "dia", "dias")}`;
+  return d.toLocaleDateString("pt-PT");
+}
+
+/** Nome sem o modelo do componente: "DHT22 · Temperatura" -> "Temperatura", "Fechadura (relé)" -> "Fechadura". */
+export function shortName(name) {
+  return String(name ?? "").split(" · ").pop().replace(/\s*\(relé\)$/i, "");
+}
+
+/** plural(2, "luz", "luzes") -> "2 luzes" */
+export function plural(n, one, many) {
+  return `${n} ${n === 1 ? one : many}`;
 }
 
 /** Gera um id legível a partir de um nome: "Quarto Principal" -> "quarto_principal" */
@@ -53,21 +65,13 @@ export function escapeHtml(text) {
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-/** Converte o texto de um input para boolean/número quando faz sentido. */
-export function parseInputValue(text) {
-  if (text === "true") return true;
-  if (text === "false") return false;
-  const n = Number(text);
-  return text !== "" && !isNaN(n) ? n : text;
-}
-
 /** Mostra um toast Bootstrap. */
 export function toast(message, type = "success") {
   const $t = $(`
-    <div class="toast align-items-center text-bg-${type} border-0" role="alert">
+    <div class="toast align-items-center toast-${type}" role="status">
       <div class="d-flex">
         <div class="toast-body">${escapeHtml(message)}</div>
-        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Fechar"></button>
       </div>
     </div>`);
   $("#toast-area").append($t);

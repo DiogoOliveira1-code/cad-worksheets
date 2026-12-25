@@ -1,31 +1,38 @@
 // Linha de um sensor dentro do cartão de uma divisão.
 import { SENSOR_TYPES } from "../config/constants.js";
-import { formatValue, formatTime, escapeHtml } from "../utils/format.js";
+import { formatValue, timeAgo, shortName, escapeHtml } from "../utils/format.js";
+import { sensorStatus } from "../utils/status.js";
 
-/** Só a parte que muda com o tempo: o valor (ou o badge, nos sensores sim/não). */
-export function sensorValue(sensor) {
+/** Valor em texto: "20,1 °C", "Detetado"... */
+export function sensorText(sensor) {
   const type = SENSOR_TYPES[sensor.type] ?? { unit: "" };
+  if (type.boolean) return sensor.value === true ? type.on : type.off;
+  return formatValue(sensor.value, sensor.unit ?? type.unit);
+}
 
-  // Sensor de um ESP32 que deixou de comunicar: o último valor já não é fiável
-  if (sensor.offline) return `<span class="badge text-bg-secondary" title="O dispositivo não comunica há mais de 30 s">offline</span>`;
+/** Só a parte que muda com o tempo. A cor só aparece quando o valor pede atenção (THRESHOLDS). */
+export function sensorValue(sensor) {
+  if (sensor.offline) return `<span class="value-muted">Sem ligação</span>`;
+  if (sensor.value === null || sensor.value === undefined) return `<span class="value-muted">À espera</span>`;
+  return `<span class="value-${sensorStatus(sensor)}">${escapeHtml(sensorText(sensor))}</span>`;
+}
 
-  if (type.boolean) {
-    const active = sensor.value === true;
-    return `<span class="badge text-bg-${active ? "warning" : "secondary"}">${active ? type.on : type.off}</span>`;
-  }
-  return `<strong>${formatValue(sensor.value, sensor.unit ?? type.unit)}</strong>`;
+/** Nota por baixo do nome: se é simulado e, só quando o valor é antigo, de quando é. */
+export function sensorNote(sensor) {
+  const notes = [];
+  if (sensor.source !== "esp32") notes.push("Simulado");
+  const ago = timeAgo(sensor.updatedAt);
+  if (ago && ago !== "agora") notes.push(ago);
+  return notes.join(", ");
 }
 
 export function sensorItem(id, sensor) {
-  const type = SENSOR_TYPES[sensor.type] ?? { icon: "fa-circle-question", unit: "" };
+  const type = SENSOR_TYPES[sensor.type] ?? { icon: "fa-circle-question" };
 
   return `
     <div class="device-row" data-sensor-id="${id}">
-      <div class="device-name">
-        <i class="fa-solid ${type.icon}"></i> ${escapeHtml(sensor.name)}
-        ${sensor.source === "esp32" ? `<span class="badge text-bg-info badge-real ms-1">real</span>` : ""}
-        <div class="updated-at js-time">${formatTime(sensor.updatedAt)}</div>
-      </div>
-      <div class="js-value">${sensorValue(sensor)}</div>
+      <i class="fa-solid ${type.icon} fa-fw device-icon"></i>
+      <div class="device-name">${escapeHtml(shortName(sensor.name))}<div class="device-note js-note">${sensorNote(sensor)}</div></div>
+      <div class="device-value js-value">${sensorValue(sensor)}</div>
     </div>`;
 }

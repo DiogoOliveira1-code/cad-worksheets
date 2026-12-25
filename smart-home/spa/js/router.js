@@ -13,6 +13,8 @@ function show(viewName) {
   $(".nav-link").removeClass("active");
   $(`.nav-link[data-view="${name}"]`).addClass("active");
 
+  window.scrollTo(0, 0); // cada ecrã começa no topo
+
   // Fecha o menu em mobile depois de escolher
   $("#nav-menu").removeClass("show");
 }

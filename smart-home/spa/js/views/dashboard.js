@@ -1,86 +1,118 @@
-// Ecrã 1 — Visão geral da casa + cartões das divisões + painel lateral da divisão.
+// Ecrã 1 — Painel: estado da casa, resumo e divisões.
 // Requisitos: a) infos gerais, b) divisões, g) tempo real.
-import { listen, patch } from "../services/firebase.js";
-import { listenHouse } from "../services/house.js";
+import { listen, listenLast, patch } from "../services/firebase.js";
+import { listenHouse, unassignedEntities, isOnline } from "../services/house.js";
 import { DB } from "../config/constants.js";
-import { infoCard } from "../components/info-card.js";
-import { zoneCard } from "../components/zone-card.js";
-import { sensorValue } from "../components/sensor-item.js";
-import { actuatorControls } from "../components/actuator-item.js";
-import { createRoomPanel } from "../components/room-panel.js";
-import { formatValue, formatTime, toast, zonesSignature } from "../utils/format.js";
-let zones = {};
-let external = {};
-let panel = null;
-let zonesSig = "";
-const expanded = {}; // divisões com a lista aberta, ex.: { sala: true } // assinatura da estrutura desenhada (que divisões e dispositivos existem)
+import { allEntities, securityState, houseSummary } from "../utils/house-state.js";
+import { weatherText, airQualityText } from "../utils/weather.js";
+import { houseStatus } from "../components/house-status.js";
+import { summaryItem } from "../components/summary-item.js";
+import { zoneCard, zoneSummary } from "../components/zone-card.js";
+import { sensorValue, sensorNote } from "../components/sensor-item.js";
+import { refreshActuator } from "../components/actuator-item.js";
+import { formatValue, formatTime, timeAgo, plural, toast, zonesSignature } from "../utils/format.js";
 
-/** Escrita comum aos controlos: a SPA só escreve na BD; o IoT ouve e atua. */
+const INTRUSION_RECENT_MS = 24 * 60 * 60 * 1000; // um alerta de intrusão fica no topo durante 24 h
+const EXTERNAL_STALE_MS = 30 * 60 * 1000; // a iot-app atualiza de 10 em 10 min
+
+let zones = {};
+let entities = [];  // todos os sensores e atuadores, também os que estão por atribuir
+let external = {};
+let intrusion = null; // último alerta de nível "danger"
+let zonesSig = "";  // assinatura da estrutura desenhada (que divisões e dispositivos existem)
+const expanded = {}; // divisões com a lista aberta, ex.: { sala: true }
+
+/** Escrita comum aos controlos: a SPA só escreve na BD; o ESP32 ouve e atua. */
 async function setActuator(path, fields) {
   try {
     await patch(path, { ...fields, updatedAt: new Date().toISOString() });
   } catch (err) {
-    toast("Erro ao alterar atuador: " + err.message, "danger");
+    toast("Não foi possível mudar o estado: " + err.message, "danger");
   }
 }
 
-/** Calcula os indicadores gerais a partir de todas as divisões. */
-function computeSummary() {
-  const temps = [];
-  const hums = [];
-  let power = 0;
-  let openContacts = 0;
-  let motion = 0;
+// ---- Topo: estado da casa ----------------------------------------------------------
 
-  for (const zone of Object.values(zones)) {
-    for (const s of Object.values(zone.sensors ?? {})) {
-      if (s.offline) continue; // ESP32 desligado: o último valor já não conta
-      if (s.type === "temperature" && typeof s.value === "number") temps.push(s.value);
-      if (s.type === "humidity" && typeof s.value === "number") hums.push(s.value);
-      if (s.type === "power" && typeof s.value === "number") power += s.value;
-      if (s.type === "contact" && s.value === true) openContacts++;
-      if ((s.type === "motion" || s.type === "ir_barrier") && s.value === true) motion++;
-    }
+/** Só mexe na página se o conteúdo mudou (senão um botão podia ser trocado a meio de um clique). */
+function setHtml($el, html) {
+  if ($el.data("html") !== html) $el.data("html", html).html(html);
+}
+
+function renderStatus() {
+  const state = securityState(entities);
+  const $band = $("#house-status").attr("data-level", state.level);
+  const recent = intrusion && Date.now() - Date.parse(intrusion.createdAt) < INTRUSION_RECENT_MS;
+  setHtml($band, houseStatus(state, recent ? intrusion : null));
+}
+
+// ---- Resumo ------------------------------------------------------------------------
+
+function outdoorItem() {
+  const { weather, airQuality, sun, updatedAt } = external;
+  if (!weather) {
+    return summaryItem({ label: "Exterior", icon: "fa-cloud-sun", value: "—", detail: "Sem dados. Inicie a iot-app para os receber." });
+  }
+  const w = weatherText(weather.weatherCode);
+  const stale = Date.now() - Date.parse(updatedAt) > EXTERNAL_STALE_MS;
+  const now = Date.now();
+  const nextSun = !sun ? "" : now < Date.parse(sun.sunrise) ? `Nascer do sol às ${formatTime(sun.sunrise)}`
+    : now < Date.parse(sun.sunset) ? `Pôr do sol às ${formatTime(sun.sunset)}` : `O sol pôs-se às ${formatTime(sun.sunset)}`;
+  const air = airQualityText(airQuality?.europeanAqi);
+
+  return summaryItem({
+    label: "Exterior",
+    icon: w.icon,
+    value: formatValue(weather.temperature, "°C"),
+    detail: stale
+      ? `<span class="value-warn">Dados de ${timeAgo(updatedAt)}. A iot-app está parada.</span>`
+      : [w.text && air ? `${w.text}, ar ${air}` : w.text, nextSun].filter(Boolean).join("<br>")
+  });
+}
+
+function renderSummary() {
+  const s = houseSummary(entities);
+  const items = [];
+
+  if (s.temperature !== null) {
+    items.push(summaryItem({
+      label: "Interior",
+      icon: "fa-temperature-half",
+      value: formatValue(s.temperature, "°C"),
+      detail: [
+        s.humidity !== null ? `${formatValue(s.humidity, "%")} de humidade` : "",
+        s.temperatureSensors > 1 ? `Média de ${s.temperatureSensors} sensores` : ""
+      ].filter(Boolean).join("<br>")
+    }));
   }
 
-  const avg = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
-  return { avgTemp: avg(temps), avgHum: avg(hums), power, openContacts, motion };
+  items.push(outdoorItem());
+
+  if (s.lights.length) {
+    items.push(summaryItem({
+      label: "Luzes",
+      icon: "fa-lightbulb",
+      value: s.lightsOn.length ? plural(s.lightsOn.length, "ligada", "ligadas") : "Apagadas",
+      detail: `${plural(s.lights.length, "luz", "luzes")} no total`,
+      action: s.lightsOn.length ? `<button type="button" class="btn btn-link js-lights-off">Apagar todas</button>` : ""
+    }));
+  }
+
+  // Só aparece se houver um sensor de consumo: "0 W" sem sensor não quer dizer nada
+  if (s.power !== null) {
+    items.push(summaryItem({ label: "Consumo", icon: "fa-bolt", value: formatValue(Math.round(s.power), "W"), detail: "Neste momento" }));
+  }
+
+  setHtml($("#summary"), items.join(""));
 }
 
-function renderGeneralInfo() {
-  const s = computeSummary();
-  const w = external.weather ?? {};
-  const aq = external.airQuality ?? {};
-  const sun = external.sun ?? {};
-
-  const secure = s.openContacts === 0;
-
-  $("#general-info").html([
-    infoCard({ icon: "fa-temperature-half", label: "Temperatura interior", value: formatValue(s.avgTemp, "°C"), detail: `Humidade ${formatValue(s.avgHum, "%")}` }),
-    infoCard({ icon: "fa-bolt", label: "Consumo atual", value: formatValue(s.power, "W"), color: "warning" }),
-    infoCard({
-      icon: secure ? "fa-shield-halved" : "fa-triangle-exclamation",
-      label: "Segurança",
-      value: secure ? "Tudo fechado" : `${s.openContacts} aberta(s)`,
-      detail: `${s.motion} divisão(ões) com movimento`,
-      color: secure ? "success" : "danger"
-    }),
-    infoCard({
-      icon: "fa-cloud-sun",
-      label: "Exterior",
-      value: formatValue(w.temperature, "°C"),
-      detail: `AQI ${formatValue(aq.europeanAqi)} · ☀ ${formatTime(sun.sunrise)} – ${formatTime(sun.sunset)}`,
-      color: "info"
-    })
-  ].join(""));
-}
+// ---- Divisões ----------------------------------------------------------------------
 
 function renderZones() {
   const sorted = Object.entries(zones).sort(([, a], [, b]) => (a.order ?? 99) - (b.order ?? 99));
   $("#zones-container").html(
     sorted.length
       ? sorted.map(([id, z]) => zoneCard(id, z)).join("")
-      : `<p class="text-muted">Ainda não existem divisões. Adicione no ecrã Dispositivos.</p>`
+      : `<p class="empty">Ainda não há divisões. Crie a primeira em <a href="#dispositivos">Dispositivos</a>.</p>`
   );
 
   // Os cartões foram recriados: volta a abrir, sem animação, os que estavam abertos
@@ -89,47 +121,6 @@ function renderZones() {
   }
 }
 
-// ---- Abrir e fechar a lista de uma divisão (GSAP) ---------------------------
-const COVER_OPEN = 70;    // altura da imagem com a lista aberta (px)
-const COVER_CLOSED = 160; // altura da imagem com a lista fechada (px)
-
-function zoneParts(zoneId) {
-  const $card = $(`[data-zone-card="${zoneId}"]`);
-  return {
-    cover: $card.find(".zone-cover")[0],
-    details: $card.find(".zone-details")[0],
-    items: $card.find(".zone-details h6, .zone-details .device-row").toArray()
-  };
-}
-
-/** Abre a lista. animate = false põe logo no estado final (usado depois de recriar os cartões). */
-function openZone(zoneId, animate = true) {
-  const { cover, details, items } = zoneParts(zoneId);
-  if (!cover) return;
-  gsap.killTweensOf([cover, details, ...items]); // pára uma animação que ainda esteja a correr
-
-  if (!animate) {
-    gsap.set(cover, { height: COVER_OPEN });
-    gsap.set(details, { height: "auto" });
-    gsap.set(items, { opacity: 1, y: 0 });
-    return;
-  }
-
-  gsap.timeline()
-    .to(cover, { height: COVER_OPEN, duration: 0.35, ease: "power2.out" })
-    .to(details, { height: "auto", duration: 0.4, ease: "power2.out" }, "<")
-    .fromTo(items, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.25, stagger: 0.04 }, "-=0.2");
-}
-
-function closeZone(zoneId) {
-  const { cover, details, items } = zoneParts(zoneId);
-  if (!cover) return;
-  gsap.killTweensOf([cover, details, ...items]);
-
-  gsap.timeline()
-    .to(details, { height: 0, duration: 0.3, ease: "power2.in" })
-    .to(cover, { height: COVER_CLOSED, duration: 0.3, ease: "power2.out" }, "<");
-}
 /**
  * Atualiza só os valores dos cartões que já estão no ecrã, sem os recriar.
  * Usado quando a estrutura não mudou (só mudaram leituras ou estados).
@@ -137,29 +128,52 @@ function closeZone(zoneId) {
 function refreshZones() {
   for (const [zoneId, zone] of Object.entries(zones)) {
     const $card = $(`[data-zone-card="${zoneId}"]`);
+    const s = zoneSummary(zone);
+    $card.find(".js-zone-main").text(s.main);
+    $card.find(".js-zone-extra").text(s.extra);
+    $card.find(".js-zone-facts").text(s.facts);
 
-    for (const [id, s] of Object.entries(zone.sensors ?? {})) {
+    for (const [id, x] of Object.entries(zone.sensors ?? {})) {
       const $row = $card.find(`[data-sensor-id="${id}"]`);
-      $row.find(".js-value").html(sensorValue(s));
-      $row.find(".js-time").text(formatTime(s.updatedAt));
+      $row.find(".js-value").html(sensorValue(x));
+      $row.find(".js-note").text(sensorNote(x));
     }
-
     for (const [id, a] of Object.entries(zone.actuators ?? {})) {
-      $card.find(`[data-actuator-id="${id}"] .js-controls`).html(actuatorControls(zoneId, id, a));
+      refreshActuator($card.find(`[data-actuator-id="${id}"]`), a);
     }
   }
 }
-export function initDashboard() {
-  panel = createRoomPanel({
-    onToggle: (path, state) => setActuator(path, { state }),
-    onLevel: (path, level) => setActuator(path, { level })
-  });
 
+// ---- Abrir e fechar a lista de uma divisão (GSAP) ---------------------------
+
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Abre ou fecha. animate = false põe logo no estado final (usado depois de recriar os cartões). */
+function setZoneOpen(zoneId, open, animate) {
+  const $card = $(`[data-zone-card="${zoneId}"]`);
+  const details = $card.find(".zone-details")[0];
+  if (!details) return;
+
+  $card.toggleClass("is-open", open).find(".js-toggle-zone").attr("aria-expanded", open);
+  details.inert = !open; // fechado: os controlos escondidos não apanham o foco do teclado
+  gsap.killTweensOf(details);
+  gsap.to(details, { height: open ? "auto" : 0, duration: animate && !reducedMotion ? 0.3 : 0, ease: "power2.inOut" });
+}
+
+const openZone = (zoneId, animate = true) => setZoneOpen(zoneId, true, animate);
+const closeZone = (zoneId) => setZoneOpen(zoneId, false, true);
+
+// ---- Arranque ----------------------------------------------------------------------
+
+export function initDashboard() {
   listen(DB.HOME, (home) => home?.name && $("#home-name").text(home.name));
 
-  // Divisões + sensores/atuadores dos ESP32 atribuídos a cada divisão (services/house.js)
-  listenHouse((merged) => {
+  // Divisões + sensores/atuadores dos ESP32 (services/house.js)
+  listenHouse((merged, rawZones, devices) => {
     zones = merged;
+    const unassigned = unassignedEntities(rawZones, devices)
+      .map((e) => ({ ...e, offline: !isOnline(devices[e.deviceId]) }));
+    entities = allEntities(merged, unassigned);
 
     // Estrutura nova (divisão ou dispositivo criado/apagado) → redesenha tudo.
     // Só valores novos → atualiza os textos e mantém os cartões.
@@ -171,36 +185,44 @@ export function initDashboard() {
       refreshZones();
     }
 
-    renderGeneralInfo();
-    panel.update(zones);
+    renderStatus();
+    renderSummary();
   });
 
   listen(DB.EXTERNAL, (data) => {
     external = data ?? {};
-    renderGeneralInfo();
+    renderSummary();
   });
 
-  // Ao sair do ecrã principal, fecha o painel lateral
-  window.addEventListener("hashchange", () => {
-    if (!location.hash.startsWith("#dashboard") && location.hash !== "") panel.close();
+  listenLast(DB.ALERTS, 10, (alerts) => {
+    intrusion = Object.values(alerts).filter((a) => a.level === "danger").at(-1) ?? null;
+    renderStatus();
   });
 
-  // Clicar na imagem da divisão: abre ou fecha a lista
-  $("#zones-container").on("click", ".js-toggle-zone", function () {
-    const zoneId = $(this).data("zone");
-    expanded[zoneId] = !expanded[zoneId];
-    if (expanded[zoneId]) openZone(zoneId);
-    else closeZone(zoneId);
+  // Faixa do topo: trancar, armar...
+  $("#house-status").on("click", ".js-set-actuator", function () {
+    setActuator($(this).attr("data-path"), { state: $(this).attr("data-state") === "true" });
   });
 
-  // Botão "Detalhes" de cada cartão: abre o painel lateral da divisão
-  $("#zones-container").on("click", ".js-open-room", function () {
-    const zoneId = $(this).data("zone");
-    panel.open(zoneId, zones[zoneId]);
+  $("#summary").on("click", ".js-lights-off", () => {
+    for (const light of houseSummary(entities).lightsOn) setActuator(light.path, { state: false });
   });
 
-  // Botões dos cartões
-  $("#zones-container").on("click", ".js-toggle-actuator", function () {
-    setActuator($(this).data("path"), { state: !($(this).data("state") === true) });
-  });
+  // Divisões: abrir/fechar, interruptores e níveis
+  $("#zones-container")
+    .on("click", ".js-toggle-zone", function () {
+      const zoneId = $(this).attr("data-zone");
+      expanded[zoneId] = !expanded[zoneId];
+      if (expanded[zoneId]) openZone(zoneId);
+      else closeZone(zoneId);
+    })
+    .on("change", ".js-switch", function () {
+      setActuator($(this).attr("data-path"), { state: this.checked });
+    })
+    .on("input", ".js-level", function () {
+      $(this).siblings(".js-level-text").text(`${this.value} %`);
+    })
+    .on("change", ".js-level", function () {
+      setActuator($(this).attr("data-path"), { level: Number(this.value) });
+    });
 }

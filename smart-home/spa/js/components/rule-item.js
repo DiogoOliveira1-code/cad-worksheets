@@ -1,35 +1,53 @@
-// Item da lista de regras, com resumo legível das condições e ações.
-import { escapeHtml } from "../utils/format.js";
+// Item da lista de regras, escrito como uma frase: "Se … então …".
+import { OPERATORS, SENSOR_TYPES, EXTERNAL_FIELDS } from "../config/constants.js";
+import { escapeHtml, formatValue, shortName } from "../utils/format.js";
+import { stateLabel } from "./actuator-item.js";
 
-function describeCondition(c) {
-  return `<code>${escapeHtml(c.path)}</code> ${escapeHtml(c.operator)} <strong>${escapeHtml(c.value)}</strong>`;
+/** Procura, pelo caminho na BD, o dispositivo a que uma condição ou ação se refere. */
+function findEntity(entities, path, field) {
+  return entities.find((e) => `${e.path}/${field}` === path);
 }
 
-function describeAction(a) {
-  if (a.type === "alert") return `alerta: "${escapeHtml(a.message)}"`;
-  return `<code>${escapeHtml(a.path)}</code> → <strong>${a.state ? "ON" : "OFF"}</strong>`;
+const label = (e) => `${e.zoneName ? `${e.zoneName}, ` : ""}${shortName(e.name)}`;
+const missing = `<span class="value-warn">dispositivo removido</span>`;
+
+function describeCondition(c, entities) {
+  const external = EXTERNAL_FIELDS[c.path];
+  if (external) {
+    if (external.boolean) return `<strong>${(c.value ? external.on : external.off).toLowerCase()}</strong>`;
+    return `${escapeHtml(external.label)} ${OPERATORS[c.operator] ?? c.operator} <strong>${formatValue(c.value, external.unit)}</strong>`;
+  }
+
+  const e = findEntity(entities, c.path, "value");
+  if (!e) return missing;
+  const type = SENSOR_TYPES[e.type] ?? {};
+  if (type.boolean) return `${escapeHtml(label(e))}: <strong>${c.value ? type.on : type.off}</strong>`;
+  return `${escapeHtml(label(e))} ${OPERATORS[c.operator] ?? c.operator} <strong>${escapeHtml(formatValue(c.value, e.unit ?? type.unit))}</strong>`;
 }
 
-export function ruleItem(id, rule) {
-  const conditions = (rule.conditions ?? []).map(describeCondition).join(` <em>${rule.logic ?? "AND"}</em> `);
-  const actions = (rule.actions ?? []).map(describeAction).join(", ");
+function describeAction(a, entities) {
+  if (a.type === "alert") return `alertar <strong>“${escapeHtml(a.message)}”</strong>`;
+  const e = findEntity(entities, a.path, "state");
+  return e ? `${escapeHtml(label(e))}: <strong>${stateLabel({ ...e, state: a.state })}</strong>` : missing;
+}
+
+export function ruleItem(id, rule, entities) {
+  const joiner = rule.logic === "OR" ? " ou " : " e ";
+  const conditions = (rule.conditions ?? []).map((c) => describeCondition(c, entities)).join(joiner);
+  const actions = (rule.actions ?? []).map((a) => describeAction(a, entities)).join(" e ");
 
   return `
-    <div class="list-group-item" data-rule-id="${id}">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <strong>${escapeHtml(rule.name)}</strong>
-          <div class="small mt-1"><span class="text-muted">SE</span> ${conditions}</div>
-          <div class="small"><span class="text-muted">ENTÃO</span> ${actions}</div>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-          <div class="form-check form-switch m-0">
-            <input class="form-check-input js-toggle-rule" type="checkbox" data-id="${id}" ${rule.enabled ? "checked" : ""}>
-          </div>
-          <button class="btn btn-sm btn-outline-danger js-delete-rule" data-id="${id}">
-            <i class="fa-solid fa-trash"></i>
-          </button>
-        </div>
+    <div class="list-row ${rule.enabled ? "" : "is-off"}" data-rule-id="${id}">
+      <div class="list-main">
+        <div class="list-title">${escapeHtml(rule.name)}</div>
+        <div class="list-text">Se ${conditions}, então ${actions}.</div>
       </div>
+      <div class="form-check form-switch m-0">
+        <input class="form-check-input js-toggle-rule" type="checkbox" role="switch" data-id="${id}"
+               aria-label="Regra ${escapeHtml(rule.name)} ativa" ${rule.enabled ? "checked" : ""}>
+      </div>
+      <button type="button" class="btn btn-icon js-delete-rule" data-id="${id}" data-name="${escapeHtml(rule.name)}" title="Apagar regra">
+        <i class="fa-solid fa-trash-can"></i>
+      </button>
     </div>`;
 }

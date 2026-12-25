@@ -5,8 +5,11 @@
 //     atribuir a uma divisão e tirar de uma divisão (campo "zone" em devices/...)
 import { write, patch, removePath } from "../services/firebase.js";
 import { listenHouse, unassignedEntities, isOnline } from "../services/house.js";
-import { DB, SENSOR_TYPES, ACTUATOR_TYPES, ROOM_TYPES, DEVICE_SOURCES } from "../config/constants.js";
-import { escapeHtml, slugify, toast, formatValue, formatDateTime, zonesSignature } from "../utils/format.js";
+import { DB, SENSOR_TYPES, ACTUATOR_TYPES, ROOM_TYPES } from "../config/constants.js";
+import { sensorText } from "../components/sensor-item.js";
+import { stateLabel } from "../components/actuator-item.js";
+import { confirmDialog } from "../utils/dialog.js";
+import { escapeHtml, slugify, toast, timeAgo, plural, zonesSignature } from "../utils/format.js";
 
 let zones = {};    // divisões como estão na BD (só o que foi criado no site)
 let merged = {};   // divisões + sensores/atuadores dos ESP32 atribuídos (services/house.js)
@@ -39,66 +42,52 @@ function renderTypeSelect() {
 
 function deviceRow(zoneId, kind, id, d) {
   const type = typesOf(kind)[d.type] ?? { icon: "fa-circle-question", label: d.type };
+  const name = escapeHtml(d.name);
 
   // Do ESP32: não se apaga (o hardware continua lá), só se tira da divisão
   const button = d.deviceId
-    ? `<button type="button" class="btn btn-sm btn-outline-secondary js-unassign" data-path="${d.path}"
-               data-name="${escapeHtml(d.name)}" title="Tirar da divisão (volta a Por atribuir)">
-         <i class="fa-solid fa-link-slash"></i>
-       </button>`
-    : `<button type="button" class="btn btn-sm btn-outline-danger js-remove-device"
-               data-path="${DB.ZONES}/${zoneId}/${kind}/${id}" data-name="${escapeHtml(d.name)}" title="Remover">
-         <i class="fa-solid fa-trash"></i>
-       </button>`;
+    ? `<button type="button" class="btn btn-icon js-unassign" data-path="${d.path}" data-name="${name}" title="Tirar da divisão">
+         <i class="fa-solid fa-link-slash"></i></button>`
+    : `<button type="button" class="btn btn-icon js-remove-device" data-path="${DB.ZONES}/${zoneId}/${kind}/${id}" data-name="${name}" title="Apagar">
+         <i class="fa-solid fa-trash-can"></i></button>`;
 
   return `
-    <li class="list-group-item d-flex justify-content-between align-items-center">
-      <div>
-        <i class="fa-solid ${type.icon} text-secondary me-2"></i>${escapeHtml(d.name)}
-        <div class="small text-muted">${type.label} · ${DEVICE_SOURCES[d.source] ?? "Simulado"}</div>
-      </div>
+    <div class="list-row">
+      <i class="fa-solid ${type.icon} fa-fw device-icon"></i>
+      <div class="list-main">${name}<div class="list-text">${type.label}${d.deviceId ? "" : ", simulado"}</div></div>
       ${button}
-    </li>`;
+    </div>`;
 }
 
-/** Cartão com os ESP32 que já comunicaram e se estão online. */
+/** Placas ESP32 que já comunicaram e se estão ligadas. */
 function renderDeviceStatus() {
   const list = Object.entries(devices);
   if (!list.length) {
-    $("#esp-list").html(`<div class="list-group-item text-muted small">
-      <i class="fa-solid fa-circle-info fa-fw me-1"></i>Nenhum ESP32 ligado ainda. Quando um ESP32 entrar com a conta da casa, aparece aqui.</div>`);
+    $("#esp-list").html(`<p class="empty">Nenhuma placa ligada. Quando um ESP32 entrar com a conta da casa, aparece aqui sozinho.</p>`);
     return;
   }
   $("#esp-list").html(list.map(([id, d]) => {
     const online = isOnline(d);
     // Só se pode remover um ESP32 offline: um ligado voltava a aparecer logo, e incompleto
     const removeButton = online ? "" : `
-          <button type="button" class="btn btn-sm btn-outline-danger js-remove-esp"
-                  data-device="${escapeHtml(id)}" title="Remover este ESP32">
-            <i class="fa-solid fa-trash"></i>
-          </button>`;
-    const n = Object.keys(d.sensors ?? {}).length + Object.keys(d.actuators ?? {}).length;
+      <button type="button" class="btn btn-icon js-remove-esp" data-device="${escapeHtml(id)}" title="Remover esta placa">
+        <i class="fa-solid fa-trash-can"></i></button>`;
+    const count = [
+      plural(Object.keys(d.sensors ?? {}).length, "sensor", "sensores"),
+      plural(Object.keys(d.actuators ?? {}).length, "atuador", "atuadores")
+    ].join(" e ");
     return `
-      <div class="list-group-item d-flex justify-content-between align-items-center">
-        <div>
-          <i class="fa-solid fa-microchip fa-fw me-1"></i><strong>${escapeHtml(d.name ?? id)}</strong>
-          <div class="small text-muted">${escapeHtml(id)} · ${n} dispositivos · visto ${formatDateTime(d.lastSeen)}</div>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-          <span class="badge text-bg-${online ? "success" : "secondary"}">${online ? "online" : "offline"}</span>${removeButton}
-        </div>
+      <div class="list-row">
+        <i class="fa-solid fa-microchip fa-fw device-icon"></i>
+        <div class="list-main">${escapeHtml(d.name ?? id)}<div class="list-text">${count}, ${escapeHtml(id)}</div></div>
+        <span class="${online ? "value-good" : "value-muted"}">${online ? "Ligada" : `Desligada, vista ${timeAgo(d.lastSeen)}`}</span>
+        ${removeButton}
       </div>`;
   }).join(""));
 }
 
-/** Texto do valor/estado atual de uma entidade (para a reconhecer: "qual destes PIR é este?"). */
-function currentText(e) {
-  const type = typesOf(e.kind)[e.type] ?? { unit: "" };
-  const v = e.kind === "sensors"
-    ? (type.boolean ? (e.value ? type.on : type.off) : formatValue(e.value, e.unit ?? type.unit))
-    : (e.state ? (type.on ?? "ON") : (type.off ?? "OFF"));
-  return String(v ?? "—");
-}
+/** Valor/estado atual de um dispositivo (para o reconhecer: "qual destes PIR é este?"). */
+const currentText = (e) => (e.kind === "sensors" ? sensorText(e) : stateLabel(e));
 
 // A lista só é redesenhada quando muda O QUE lá está (não quando mudam valores),
 // senão o menu de escolha da divisão fechava a cada leitura do ESP32.
@@ -108,6 +97,7 @@ let unassignedSig = "";
 function renderUnassigned() {
   const list = unassignedEntities(zones, devices);
   $("#unassigned-count").text(list.length);
+  $("#unassigned-section").toggleClass("d-none", !list.length);
 
   const sig = JSON.stringify([list.map((e) => [e.path, e.name]), Object.entries(zones).map(([id, z]) => [id, z.name])]);
   if (sig === unassignedSig) {
@@ -117,34 +107,29 @@ function renderUnassigned() {
   }
   unassignedSig = sig;
 
-  if (!list.length) {
-    $("#unassigned-list").html(`<div class="list-group-item text-muted small">
-      <i class="fa-solid fa-check fa-fw me-1"></i>Todos os dispositivos estão atribuídos a uma divisão.</div>`);
-    return;
-  }
-
   const sortedZones = Object.entries(zones).sort(([, a], [, b]) => (a.order ?? 99) - (b.order ?? 99));
   const zoneOptions = sortedZones.map(([id, z]) => `<option value="${id}">${escapeHtml(z.name)}</option>`).join("");
+  const severalBoards = Object.keys(devices).length > 1; // só diz de que placa é se houver mais do que uma
 
   $("#unassigned-list").html(list.map((e) => {
-    const type = typesOf(e.kind)[e.type] ?? { icon: "fa-circle-question", label: e.type, unit: "" };
+    const type = typesOf(e.kind)[e.type] ?? { icon: "fa-circle-question", label: e.type };
+    const name = escapeHtml(e.name ?? e.id);
     return `
-      <div class="list-group-item">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <div>
-            <i class="fa-solid ${type.icon} fa-fw text-secondary me-1"></i>${escapeHtml(e.name ?? e.id)}
-            <div class="small text-muted">${type.label} · ${escapeHtml(e.deviceName)} · agora: <span data-now="${e.path}">${escapeHtml(currentText(e))}</span></div>
-          </div>
-        </div>
+      <div class="list-row">
+        <i class="fa-solid ${type.icon} fa-fw device-icon"></i>
+        <div class="list-main">${name}<div class="list-text">${severalBoards ? escapeHtml(e.deviceName) : type.label}</div></div>
+        <span class="list-now" data-now="${e.path}">${escapeHtml(currentText(e))}</span>
         ${sortedZones.length ? `
-          <div class="input-group input-group-sm">
-            <select class="form-select js-assign-zone">${zoneOptions}</select>
-            <button type="button" class="btn btn-primary js-assign" data-path="${e.path}">
-              <i class="fa-solid fa-link me-1"></i>Atribuir
-            </button>
-          </div>` : `<div class="small text-muted">Crie primeiro uma divisão para lhe atribuir este dispositivo.</div>`}
+          <div class="assign">
+            <select class="form-select form-select-sm js-assign-zone" aria-label="Divisão para ${name}">
+              <option value="">Escolher divisão</option>${zoneOptions}
+            </select>
+          </div>` : ""}
       </div>`;
-  }).join(""));
+  }).join("") + (sortedZones.length ? "" : `<p class="empty">Crie primeiro uma divisão para os poder atribuir.</p>`));
+
+  // Guarda o caminho em cada menu (o caminho identifica o sensor/atuador na BD)
+  $("#unassigned-list .js-assign-zone").each(function (i) { $(this).attr("data-path", list[i].path); });
 }
 
 let listSig = "";
@@ -158,29 +143,25 @@ function renderList() {
   const sorted = Object.entries(merged).sort(([, a], [, b]) => (a.order ?? 99) - (b.order ?? 99));
 
   if (!sorted.length) {
-    $("#devices-list").html(`<p class="text-muted">Ainda não existem divisões. Crie a primeira no formulário ao lado.</p>`);
+    $("#devices-list").html(`<div class="list"><p class="empty">Ainda não há divisões. Comece por <a href="#dispositivos" data-bs-toggle="modal" data-bs-target="#zone-modal">criar a primeira</a>.</p></div>`);
     return;
   }
 
-  $("#devices-list").html(sorted.map(([zoneId, z]) => {
+  $("#devices-list").html(`<div class="rooms-grid">${sorted.map(([zoneId, z]) => {
     const sensors = Object.entries(z.sensors ?? {});
     const actuators = Object.entries(z.actuators ?? {});
     return `
-      <div class="card mb-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <span><i class="fa-solid ${z.icon ?? "fa-house"} me-2"></i><strong>${escapeHtml(z.name)}</strong>
-            <span class="text-muted small ms-1">${ROOM_TYPES[z.roomType]?.label ?? ""}</span></span>
-          <button type="button" class="btn btn-sm btn-outline-danger js-remove-zone" data-zone="${zoneId}">
-            <i class="fa-solid fa-trash me-1"></i>Apagar divisão
-          </button>
-        </div>
-        <ul class="list-group list-group-flush">
-          ${sensors.map(([id, s]) => deviceRow(zoneId, "sensors", id, s)).join("")}
-          ${actuators.map(([id, a]) => deviceRow(zoneId, "actuators", id, a)).join("")}
-          ${!sensors.length && !actuators.length ? `<li class="list-group-item text-muted small">Sem dispositivos</li>` : ""}
-        </ul>
-      </div>`;
-  }).join(""));
+      <section class="list">
+        <header class="list-head">
+          <h3><i class="fa-solid ${z.icon ?? "fa-house"} fa-fw"></i>${escapeHtml(z.name)}</h3>
+          <button type="button" class="btn btn-icon js-remove-zone" data-zone="${zoneId}" title="Apagar divisão">
+            <i class="fa-solid fa-trash-can"></i></button>
+        </header>
+        ${sensors.map(([id, s]) => deviceRow(zoneId, "sensors", id, s)).join("")}
+        ${actuators.map(([id, a]) => deviceRow(zoneId, "actuators", id, a)).join("")}
+        ${!sensors.length && !actuators.length ? `<p class="empty">Sem dispositivos.</p>` : ""}
+      </section>`;
+  }).join("")}</div>`);
 }
 
 // ---- Criar ----------------------------------------------------------------------
@@ -202,7 +183,8 @@ async function createZone() {
 
   await write(`${DB.ZONES}/${id}`, { name, roomType, icon: ROOM_TYPES[roomType].icon, order });
   $("#zone-form")[0].reset();
-  toast(`Divisão "${name}" criada`);
+  bootstrap.Modal.getInstance("#zone-modal")?.hide();
+  toast(`${name} criada`);
 }
 
 async function createDevice() {
@@ -226,7 +208,8 @@ async function createDevice() {
     await write(`${DB.ZONES}/${zoneId}/actuators/${id}`, { ...base, state: false, ...(t.hasLevel ? { level: 50 } : {}) });
   }
   $("#device-name").val("");
-  toast(`"${name}" adicionado a ${zones[zoneId].name}`);
+  bootstrap.Modal.getInstance("#device-modal")?.hide();
+  toast(`${name} adicionado a ${zones[zoneId].name}`);
 }
 
 // ---- Eventos ----------------------------------------------------------------------
@@ -236,8 +219,13 @@ function bindEvents() {
   $("#device-kind").on("change", renderTypeSelect);
 
   $("#devices-list").on("click", ".js-remove-zone", async function () {
-    const zoneId = $(this).data("zone");
-    if (!confirm(`Remover a divisão "${zones[zoneId]?.name}"? Os dispositivos criados no site são apagados; os do ESP32 voltam a "Por atribuir".`)) return;
+    const zoneId = $(this).attr("data-zone");
+    const ok = await confirmDialog({
+      title: `Apagar “${zones[zoneId]?.name}”?`,
+      text: "Os dispositivos simulados desta divisão são apagados. Os do ESP32 voltam a Por atribuir.",
+      action: "Apagar divisão"
+    });
+    if (!ok) return;
 
     // Os sensores/atuadores do ESP32 desta divisão ficam sem divisão (voltam à lista)
     const pending = [];
@@ -250,36 +238,43 @@ function bindEvents() {
     }
     await Promise.all(pending);
     await removePath(`${DB.ZONES}/${zoneId}`);
-    toast("Divisão removida");
+    toast("Divisão apagada");
   });
 
   // ESP32 que já não se usa (ex.: placa trocada): apaga o registo e tudo o que ele tinha
   $("#esp-list").on("click", ".js-remove-esp", async function () {
-    const id = String($(this).data("device"));
+    const id = $(this).attr("data-device");
     const name = devices[id]?.name ?? id;
-    if (!confirm(`Remover "${name}" (${id})? Os sensores e atuadores desta placa desaparecem do site. Se a voltar a ligar, ela regista-se outra vez.`)) return;
-    if (isOnline(devices[id])) return toast("Este ESP32 voltou a ligar-se, por isso não foi removido", "warning");
+    const ok = await confirmDialog({
+      title: `Remover “${name}”?`,
+      text: `A placa ${id} e os seus sensores e atuadores saem do site. Se a voltar a ligar, ela regista-se outra vez.`,
+      action: "Remover placa"
+    });
+    if (!ok) return;
+    if (isOnline(devices[id])) return toast("A placa voltou a ligar-se, por isso não foi removida", "warning");
     await removePath(`${DB.DEVICES}/${id}`);
-    toast(`"${name}" removido`);
+    toast("Placa removida");
   });
 
   // ESP32: tirar de uma divisão (não apaga, volta a "Por atribuir")
   $("#devices-list").on("click", ".js-unassign", async function () {
-    await patch($(this).data("path"), { zone: null });
-    toast(`"${$(this).data("name")}" voltou a "Por atribuir"`);
+    await patch($(this).attr("data-path"), { zone: null });
+    toast(`${$(this).attr("data-name")} voltou a Por atribuir`);
   });
 
-  // ESP32: atribuir a uma divisão
-  $("#unassigned-list").on("click", ".js-assign", async function () {
-    const zoneId = $(this).closest(".input-group").find(".js-assign-zone").val();
-    await patch($(this).data("path"), { zone: zoneId });
+  // ESP32: escolher a divisão atribui logo
+  $("#unassigned-list").on("change", ".js-assign-zone", async function () {
+    const zoneId = this.value;
+    if (!zoneId) return;
+    await patch($(this).attr("data-path"), { zone: zoneId });
     toast(`Atribuído a ${zones[zoneId]?.name ?? zoneId}`);
   });
 
   $("#devices-list").on("click", ".js-remove-device", async function () {
-    if (!confirm(`Remover "${$(this).data("name")}"?`)) return;
-    await removePath($(this).data("path"));
-    toast("Dispositivo removido");
+    const { name, path } = this.dataset;
+    if (!await confirmDialog({ title: `Apagar “${name}”?`, text: "As regras que o usam deixam de funcionar.", action: "Apagar dispositivo" })) return;
+    await removePath(path);
+    toast("Dispositivo apagado");
   });
 }
 
