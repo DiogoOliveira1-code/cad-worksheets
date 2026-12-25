@@ -6,7 +6,7 @@ import { initDevices } from "./views/devices.js";
 import { initLogin } from "./views/login.js";
 import { onAuthChange } from "./services/auth.js";
 import { initTheme } from "./utils/theme.js";
-import { startBackground, stopBackground } from "./utils/background.js";
+import { startBackground } from "./utils/background.js";
 
 let appStarted = false; // os 3 ecrãs só arrancam uma vez
 
@@ -14,13 +14,13 @@ $(function () {
   // Sempre, logo ao abrir: o botão do tema, o formulário de login e o botão Sair têm de funcionar
   initTheme();
   initLogin();
+  startBackground();
 
   // O Firebase avisa quando a sessão muda (e logo ao abrir, se já havia sessão)
   onAuthChange((user) => {
     $("body").removeClass("auth-pending");  // já se sabe se há sessão
 
     if (user) {
-      stopBackground();
       $("body").addClass("logged-in");      // o CSS mostra o site
       $("#user-email").text(user.email);    // email na navbar
 
@@ -40,7 +40,6 @@ $(function () {
       }
       $("body").removeClass("logged-in");   // o CSS mostra o login
       $("#user-email").text("");            // limpa o email
-      startBackground();                    // fundo animado só no login
     }
   });
 });

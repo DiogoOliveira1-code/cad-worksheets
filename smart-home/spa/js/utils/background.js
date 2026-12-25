@@ -1,9 +1,9 @@
-// Fundo animado do ecrã de login (Vanta.js, efeito NET). As cores acompanham o tema claro/escuro.
-// Só existe no login: dentro do site tirava atenção aos dados e gastava GPU sem parar.
+// Fundo animado de todos os ecrãs (Vanta.js, efeito NET). As cores acompanham o tema claro/escuro.
+// O azul é suave de propósito: há títulos escritos por cima e têm de se ler bem.
 // Precisa de WebGL: se o browser não o suportar, fica a cor de fundo do CSS.
 const COLORS = {
   dark:  { backgroundColor: 0x15191f, color: 0x3f4bff },
-  light: { backgroundColor: 0xe9ecf1, color: 0x3f4bff }
+  light: { backgroundColor: 0xf4f6f8, color: 0x8f98ff }
 };
 
 let effect = null;
@@ -26,11 +26,6 @@ export function startBackground() {
   } catch (error) {
     console.warn("Fundo animado desligado: este browser não conseguiu usar WebGL.", error);
   }
-}
-
-export function stopBackground() {
-  effect?.destroy();
-  effect = null;
 }
 
 // Quando o tema muda (utils/theme.js), muda só as cores, sem recriar o efeito
