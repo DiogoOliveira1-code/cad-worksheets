@@ -6,7 +6,7 @@ import { escapeHtml, formatValue, formatTime } from "../utils/format.js";
 import { sensorStatus, zoneStatus, STATUS_COLOR } from "../utils/status.js";
 
 const STATUS_TEXT = { ok: "Normal", warn: "Aviso", danger: "Perigo", unknown: "Sem dados" };
-const SOURCE_TEXT = { esp32: "ESP32", node1: "Nó 1", node2: "Nó 2", sim: "Simulado" };
+const SOURCE_TEXT = { esp32: "ESP32", sim: "Simulado" };
 
 /**
  * @param {object} handlers
@@ -43,7 +43,7 @@ export function createRoomPanel({ onToggle, onLevel, onClose }) {
       <li class="list-group-item d-flex justify-content-between align-items-center" data-sensor="${id}">
         <div>
           <i class="fa-solid ${type.icon} text-secondary me-2"></i>${escapeHtml(s.name)}
-          <div class="small text-muted">${type.label} · ${SOURCE_TEXT[s.source] ?? ""} · <span class="js-time">${formatTime(s.updatedAt)}</span></div>
+          <div class="small text-muted">${type.label} · ${SOURCE_TEXT[s.source] ?? "Simulado"} · <span class="js-time">${formatTime(s.updatedAt)}</span></div>
         </div>
         <span class="badge text-bg-${STATUS_COLOR[st]} fs-6 js-value">${escapeHtml(sensorValueText(s))}</span>
       </li>`;
@@ -58,7 +58,7 @@ export function createRoomPanel({ onToggle, onLevel, onClose }) {
         <div class="d-flex justify-content-between align-items-center">
           <div>
             <i class="fa-solid ${type.icon} text-secondary me-2"></i>${escapeHtml(a.name)}
-            <div class="small text-muted">${type.label} · ${SOURCE_TEXT[a.source] ?? ""}</div>
+            <div class="small text-muted">${type.label} · ${SOURCE_TEXT[a.source] ?? "Simulado"}</div>
           </div>
           <div class="form-check form-switch m-0 fs-5">
             <input class="form-check-input js-switch" type="checkbox" role="switch" data-path="${path}" ${a.state ? "checked" : ""}>

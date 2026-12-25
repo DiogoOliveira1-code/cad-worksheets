@@ -82,6 +82,7 @@
 #define DHTTYPE        DHT22
 
 #define PERIODO_ENVIO_MS 5000
+#define PIR_MIN_ATIVO_MS 5000 // o site mostra "Detetado" pelo menos este tempo
 
 // IDs dos Cartões Autorizados
 byte UID_CHAPA[]  = {0x73, 0x1A, 0x9A, 0x36}; // Chapa: Armar/Desarmar Alarme
@@ -253,7 +254,7 @@ void setup() {
     vTaskDelay(pdMS_TO_TICKS(50));
     byte versao = mfrc522.PCD_ReadRegister(mfrc522.VersionReg);
     logln(String("[SETUP] 2/6 NFC RC522 versão: 0x") + String(versao, HEX) +
-          ((versao == 0x91 || versao == 0x92 || versao == 0x88 || versao == 0x12) ? "  ✅ OK"
+          ((versao != 0x00 && versao != 0xFF) ? "  ✅ OK"
                                                                                 : "  ❌ NÃO RESPONDE (ver fios SPI/3.3V)"));
 
     // --- DHT ---
@@ -835,6 +836,45 @@ void onStream(AsyncResult &r) {
     }
 }
 
+// ------------------------------------------------------------
+// PIR: enviados LOGO que mudam, sem esperar pelas leituras de 5 em 5 s
+// ------------------------------------------------------------
+struct PirEstado {
+    const char *id;               // id em SENSORES[]
+    uint8_t pino;
+    volatile uint32_t *contador;  // incrementado pela interrupção
+    uint32_t contadorVisto;
+    unsigned long ultimoMovimento;
+    bool ativo;                   // o que está na Firebase
+};
+PirEstado PIRS[] = {
+    { "pir_int", PIN_PIR_INT, &g_isrPirInt, 0, 0, false },
+    { "pir_ext", PIN_PIR_EXT, &g_isrPirExt, 0, 0, false },
+};
+
+// Devolve true se o estado mudou. O contador da interrupção garante que um
+// movimento curto não se perde, mesmo que o pino já tenha voltado a 0.
+bool atualizarPir(PirEstado &p) {
+    uint32_t c = *p.contador;
+    bool movimento = digitalRead(p.pino) || c != p.contadorVisto;
+    p.contadorVisto = c;
+    if (movimento) p.ultimoMovimento = millis();
+
+    bool novo = movimento || (p.ativo && millis() - p.ultimoMovimento < PIR_MIN_ATIVO_MS);
+    if (novo == p.ativo) return false;
+    p.ativo = novo;
+    return true;
+}
+
+void enviarPir(const PirEstado &p) {
+    String t = agoraISO();
+    String json = String("{\"value\":") + (p.ativo ? "true" : "false");
+    if (t.length()) json += ",\"updatedAt\":\"" + t + "\"";
+    json += "}";
+    logln(String("📤 [FIREBASE] ") + p.id + " -> " + (p.ativo ? "DETETADO" : "sem movimento"));
+    Database.update(aClient, devicePath + "/sensors/" + p.id, object_t(json), resultadoFirebase, p.id);
+}
+
 // Envia as leituras dos sensores (todas num único "update" em devices/<id>).
 // Cada chave aponta para .../value e .../updatedAt, para não apagar o name, a zone, etc.
 void enviarLeituras(const CloudMsg &m) {
@@ -849,8 +889,7 @@ void enviarLeituras(const CloudMsg &m) {
     if (!isnan(m.humidade))    campo("hum",  String(m.humidade, 1));
     campo("gas",     String(m.gas * 100.0 / 4095.0, 1)); // 0–100 %
     campo("ldr",     String(m.ldr * 100.0 / 4095.0, 1)); // 0–100 %
-    campo("pir_int", digitalRead(PIN_PIR_INT) ? "true" : "false");
-    campo("pir_ext", digitalRead(PIN_PIR_EXT) ? "true" : "false");
+    for (const PirEstado &p : PIRS) campo(p.id, p.ativo ? "true" : "false");
 
     // "Estou vivo": o site mostra o ESP32 como offline se isto tiver mais de 30 s
     json += "\"online\":true";
@@ -975,6 +1014,9 @@ void Task_Firebase(void *pvParameters) {
                 Database.get(streamClient, devicePath + "/actuators", onStream, true /* stream */, "stream");
                 streamIniciado = true;
             }
+
+            // PIR: se mudou, envia já
+            for (PirEstado &p : PIRS) if (atualizarPir(p)) enviarPir(p);
 
             // Mensagens do Brain
             while (xQueueReceive(xQueueCloud, &m, 0) == pdTRUE) {

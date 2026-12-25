@@ -103,8 +103,9 @@
           </div>
 
           <div class="card">
-            <div class="card-header"><i class="fa-solid fa-plug me-1"></i>Novo dispositivo</div>
+            <div class="card-header"><i class="fa-solid fa-plug me-1"></i>Novo dispositivo simulado</div>
             <div class="card-body">
+              <p class="small text-muted">Cria um sensor ou atuador fictício. Os reais aparecem sozinhos em "Por atribuir" quando o ESP32 se liga.</p>
               <form id="device-form">
                 <div class="mb-2">
                   <label class="form-label" for="device-zone">Divisão</label>
@@ -121,15 +122,11 @@
                   <label class="form-label" for="device-type">Tipo</label>
                   <select class="form-select" id="device-type"></select>
                 </div>
-                <div class="mb-2">
+                <div class="mb-3">
                   <label class="form-label" for="device-name">Nome <span class="text-muted small">(opcional)</span></label>
                   <input class="form-control" id="device-name">
                 </div>
-                <div class="mb-3">
-                  <label class="form-label" for="device-source">Origem dos dados</label>
-                  <select class="form-select" id="device-source"></select>
-                </div>
-                <button type="submit" class="btn btn-primary w-100">Adicionar dispositivo</button>
+                <button type="submit" class="btn btn-primary w-100">Adicionar simulado</button>
               </form>
             </div>
           </div>

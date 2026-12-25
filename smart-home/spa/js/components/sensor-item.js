@@ -23,7 +23,7 @@ export function sensorItem(id, sensor) {
     <div class="device-row" data-sensor-id="${id}">
       <div class="device-name">
         <i class="fa-solid ${type.icon}"></i> ${escapeHtml(sensor.name)}
-        ${sensor.simulated === false ? `<span class="badge text-bg-info badge-real ms-1">real</span>` : ""}
+        ${sensor.source === "esp32" ? `<span class="badge text-bg-info badge-real ms-1">real</span>` : ""}
         <div class="updated-at js-time">${formatTime(sensor.updatedAt)}</div>
       </div>
       <div class="js-value">${sensorValue(sensor)}</div>

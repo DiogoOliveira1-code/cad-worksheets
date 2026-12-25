@@ -71,6 +71,12 @@ function renderDeviceStatus() {
   }
   $("#esp-list").html(list.map(([id, d]) => {
     const online = isOnline(d);
+    // Só se pode remover um ESP32 offline: um ligado voltava a aparecer logo, e incompleto
+    const removeButton = online ? "" : `
+          <button type="button" class="btn btn-sm btn-outline-danger js-remove-esp"
+                  data-device="${escapeHtml(id)}" title="Remover este ESP32">
+            <i class="fa-solid fa-trash"></i>
+          </button>`;
     const n = Object.keys(d.sensors ?? {}).length + Object.keys(d.actuators ?? {}).length;
     return `
       <div class="list-group-item d-flex justify-content-between align-items-center">
@@ -78,7 +84,9 @@ function renderDeviceStatus() {
           <i class="fa-solid fa-microchip fa-fw me-1"></i><strong>${escapeHtml(d.name ?? id)}</strong>
           <div class="small text-muted">${escapeHtml(id)} · ${n} dispositivos · visto ${formatDateTime(d.lastSeen)}</div>
         </div>
-        <span class="badge text-bg-${online ? "success" : "secondary"}">${online ? "online" : "offline"}</span>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge text-bg-${online ? "success" : "secondary"}">${online ? "online" : "offline"}</span>${removeButton}
+        </div>
       </div>`;
   }).join(""));
 }
@@ -203,7 +211,6 @@ async function createDevice() {
 
   const kind = $("#device-kind").val();
   const type = $("#device-type").val();
-  const source = $("#device-source").val();
   const t = typesOf(kind)[type];
 
   // Se não houver nome, usa o nome do tipo (ex.: "Temperatura", "Temperatura 2")
@@ -211,7 +218,7 @@ async function createDevice() {
   const name = $("#device-name").val().trim() || (count ? `${t.label} ${count + 1}` : t.label);
 
   const id = `${zoneId}_${type}_${Date.now().toString(36)}`;
-  const base = { type, name, source, simulated: source === "sim", updatedAt: now() };
+  const base = { type, name, source: "sim", simulated: true, updatedAt: now() };
 
   if (kind === "sensors") {
     await write(`${DB.ZONES}/${zoneId}/sensors/${id}`, { ...base, unit: t.unit, value: t.boolean ? false : null });
@@ -246,6 +253,16 @@ function bindEvents() {
     toast("Divisão removida");
   });
 
+  // ESP32 que já não se usa (ex.: placa trocada): apaga o registo e tudo o que ele tinha
+  $("#esp-list").on("click", ".js-remove-esp", async function () {
+    const id = String($(this).data("device"));
+    const name = devices[id]?.name ?? id;
+    if (!confirm(`Remover "${name}" (${id})? Os sensores e atuadores desta placa desaparecem do site. Se a voltar a ligar, ela regista-se outra vez.`)) return;
+    if (isOnline(devices[id])) return toast("Este ESP32 voltou a ligar-se, por isso não foi removido", "warning");
+    await removePath(`${DB.DEVICES}/${id}`);
+    toast(`"${name}" removido`);
+  });
+
   // ESP32: tirar de uma divisão (não apaga, volta a "Por atribuir")
   $("#devices-list").on("click", ".js-unassign", async function () {
     await patch($(this).data("path"), { zone: null });
@@ -269,9 +286,6 @@ function bindEvents() {
 // ---- Arranque ----------------------------------------------------------------------
 export function initDevices() {
   $("#zone-type").html(options(ROOM_TYPES));
-  // "ESP32" não aparece aqui: os dispositivos do ESP32 aparecem sozinhos em "Por atribuir"
-  const manualSources = Object.fromEntries(Object.entries(DEVICE_SOURCES).filter(([k]) => k !== "esp32"));
-  $("#device-source").html(options(manualSources)).val("sim");
   renderTypeSelect();
   bindEvents();
 

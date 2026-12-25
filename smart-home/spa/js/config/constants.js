@@ -16,12 +16,12 @@ export const SENSOR_TYPES = {
   luminosity:    { label: "Luminosidade",     unit: "lx",  icon: "fa-sun",              boolean: false },
   power:         { label: "Consumo elétrico", unit: "W",   icon: "fa-bolt",             boolean: false },
   soil_moisture: { label: "Humidade do solo", unit: "%",   icon: "fa-seedling",         boolean: false },
-  // Nó 2 (ESP32 + BME680 + CCS811)
+  // Ambiente
   pressure:       { label: "Pressão",          unit: "hPa", icon: "fa-gauge",            boolean: false },
   gas_resistance: { label: "Gás (resistência)", unit: "kΩ", icon: "fa-flask",            boolean: false },
   eco2:           { label: "CO2 equivalente",  unit: "ppm", icon: "fa-smog",             boolean: false },
   tvoc:           { label: "Compostos voláteis", unit: "ppb", icon: "fa-spray-can",     boolean: false },
-  // Nó 1 (PIC + ESP32): microfone, LDR (usa "luminosity") e barreira IR
+  // Som, presença e segurança
   sound:          { label: "Nível sonoro",     unit: "dB",  icon: "fa-volume-high",      boolean: false },
   motion:        { label: "Movimento",        unit: "",    icon: "fa-person-walking",   boolean: true, on: "Detetado", off: "Sem movimento" },
   contact:       { label: "Porta/Janela",     unit: "",    icon: "fa-door-closed",      boolean: true, on: "Aberta",   off: "Fechada" },
@@ -95,8 +95,6 @@ export const ROOM_TYPES = {
 
 // De onde vêm os dados de cada dispositivo
 export const DEVICE_SOURCES = {
-  node1: "Nó 1 (PIC + ESP32)",
-  node2: "Nó 2 (ESP32 + BME680/CCS811)",
   esp32: "ESP32 (real)",
   sim:   "Simulado"
 };
