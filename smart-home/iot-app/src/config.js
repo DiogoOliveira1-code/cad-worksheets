@@ -10,7 +10,7 @@ module.exports = {
 
   // Casa onde esta app trabalha = User UID da conta da casa
   // (consola Firebase -> Authentication -> Users -> coluna "User UID")
-  HOUSE_ID: "COLA_AQUI_O_USER_UID",
+  HOUSE_ID: "8kQudxlLWpVmD30Ww688pjxrPlB2",
 
   // Intervalos (ms)
   sensorPublishInterval: 5000,        // envio periódico das leituras
